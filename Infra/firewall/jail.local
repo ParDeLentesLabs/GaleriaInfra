@@ -1,0 +1,22 @@
+# fail2ban de Galería — corta la fuerza bruta contra SSH.
+# Todos los ingresos legítimos son con llave (PC de desarrollo y GitHub Actions), así que no cuentan
+# como fallos: solo se banea a quien prueba contraseñas o usuarios inexistentes.
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+# Loopback y las IP conocidas de la PC de desarrollo (es dinámica: agregar la nueva si cambia).
+ignoreip = 127.0.0.1/8 ::1 181.64.28.145 190.239.145.137
+
+# «aggressive»: con el ingreso por contraseña desactivado (dev, 02/10/2026) los atacantes ya no dejan
+# «Failed password» sino cierres «[preauth]», que el modo normal no cuenta.
+[sshd]
+enabled = true
+mode    = aggressive
+
+# Quien vuelve a caer 5 veces en un día queda fuera una semana (todos los puertos).
+[recidive]
+enabled  = true
+bantime  = 1w
+findtime = 1d
+maxretry = 5

@@ -1,0 +1,12 @@
+{
+  "servidor": "dev",
+  "nombre": "Desarrollo",
+  "ip": "38.250.161.89",
+  "segundo": 15,
+  "sql": { "contenedor": "sqlserver", "variable_clave": "SA_PASSWORD", "base": "GaleriaDev" },
+  "dominios": ["galeriadev.pardelentes.com", "app.pardelentes.com", "dev.pardelentes.com", "gastos.pardelentes.com",
+               "gastos.38.250.161.89.sslip.io", "hl.pardelentes.com", "www.hl.pardelentes.com"],
+  "respaldos": ["/root"],
+  "remotos": [{ "servidor": "qa", "url": "https://qa.arrendandogamarra.com/__galeria-monitor/qa.json" }],
+  "etiquetas_ip": { "38.250.161.89": "servidor de dev", "149.34.48.63": "servidor de QA" }
+}

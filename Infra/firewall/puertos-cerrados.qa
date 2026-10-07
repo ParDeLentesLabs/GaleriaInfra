@@ -1,0 +1,6 @@
+# Puertos cerrados a internet en QA (149.34.48.63). Solo los alcanzan las IP de «permitidos» y el
+# propio servidor (nginx, la API). Abiertos a internet quedan 22 (SSH), 80 y 443 (nginx).
+# Reabrir uno:  galeria-firewall.sh abrir <puerto>
+1433  # SQL Server de Galería (contenedor galeria-sql-qa)
+3001  # frontend de Galería QA; se sirve por https://qa.arrendandogamarra.com
+5092  # API de Galería QA; se sirve por https://qa.arrendandogamarra.com/api

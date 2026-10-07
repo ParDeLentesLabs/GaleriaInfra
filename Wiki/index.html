@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiki de Gestión Galería</title>
+<link rel="icon" href="icono-wiki.ico">
+<meta name="description" content="Wiki local: respaldos de QA, servidores, monitor de seguridad, entorno de desarrollo, revisiones y claves.">
+<style>
+  :root {
+    --fondo: #f3f6f5;
+    --superficie: #ffffff;
+    --superficie-2: #f7faf9;
+    --tinta: #172524;
+    --tinta-2: #3f5250;
+    --tenue: #66787a;
+    --borde: #d9e3e1;
+    --acento: #0d7563;
+    --acento-suave: #e1f2ee;
+    --ok: #1e7a46; --ok-suave: #e3f3ea;
+    --alerta: #9a5b00; --alerta-suave: #fdf2de;
+    --peligro: #b8322a; --peligro-suave: #fbe8e6;
+    --letra: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #0e1514; --superficie: #151f1e; --superficie-2: #1a2625; --tinta: #e2ebe9; --tinta-2: #b0c0bd;
+      --tenue: #869794; --borde: #263634; --acento: #4fc2ab; --acento-suave: #12332d;
+      --ok: #4cc38a; --ok-suave: #11301f; --alerta: #f0b44c; --alerta-suave: #33270f; --peligro: #ff7f70; --peligro-suave: #3a1916;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 15px/1.55 var(--letra); }
+  a { color: var(--acento); }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+  :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
+  .marco { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
+  nav { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 22px 16px; border-right: 1px solid var(--borde); background: var(--superficie); }
+  nav h1 { font-size: 16px; margin: 0 0 2px; }
+  nav p { margin: 0 0 14px; color: var(--tenue); font-size: 12.5px; }
+  nav input { width: 100%; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie-2); color: var(--tinta); font: inherit; font-size: 13.5px; }
+  nav ol { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 2px; }
+  nav li a { display: block; padding: 7px 10px; border-radius: 7px; color: var(--tinta-2); text-decoration: none; font-size: 14px; }
+  nav li a:hover, nav li a[aria-current="true"] { background: var(--acento-suave); color: var(--acento); }
+  main { padding: 28px 32px 60px; max-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; overflow-wrap: break-word; }
+  section { background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 22px 24px; scroll-margin-top: 16px; }
+  section[hidden] { display: none; }
+  h2 { margin: 0 0 4px; font-size: 21px; text-wrap: balance; }
+  h3 { margin: 20px 0 6px; font-size: 15.5px; }
+  .bajada { margin: 0 0 14px; color: var(--tinta-2); max-width: 70ch; }
+  p, li { max-width: 75ch; }
+  ul.pasos, ol.pasos { padding-left: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 8px; }
+  .tarjeta { display: block; padding: 14px 16px; border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie-2); color: var(--tinta); text-decoration: none; }
+  .tarjeta:hover { border-color: var(--acento); }
+  .tarjeta b { display: block; margin-bottom: 2px; }
+  .tarjeta span { color: var(--tenue); font-size: 13px; }
+  .estado { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--borde); background: var(--superficie-2); flex-wrap: wrap; }
+  .pildora { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+  .pildora.ok { background: var(--ok-suave); color: var(--ok); }
+  .pildora.error { background: var(--peligro-suave); color: var(--peligro); }
+  .pildora.alerta { background: var(--alerta-suave); color: var(--alerta); }
+  .estado .detalle { color: var(--tinta-2); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--borde); font-size: 14px; }
+  th { color: var(--tenue); font-weight: 600; font-size: 12.5px; }
+  td.num, th.num { text-align: right; }
+  .caja-tabla { overflow-x: auto; }
+  .comando { position: relative; margin: 8px 0; }
+  .comando pre { margin: 0; padding: 12px 70px 12px 14px; border-radius: 10px; background: var(--superficie-2); border: 1px solid var(--borde); overflow-x: auto; font: 13px/1.5 var(--mono); white-space: pre; }
+  .comando button { position: absolute; top: 8px; right: 8px; border: 1px solid var(--borde); background: var(--superficie); color: var(--tinta-2); border-radius: 7px; padding: 3px 9px; font: 12px var(--letra); cursor: pointer; }
+  .nota { padding: 10px 14px; border-radius: 10px; background: var(--acento-suave); color: var(--tinta); font-size: 14px; }
+  .nota.alerta { background: var(--alerta-suave); }
+  dl.datos { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 10px 0 0; font-size: 14px; }
+  dl.datos dt { color: var(--tenue); }
+  dl.datos dd { margin: 0; }
+  footer { color: var(--tenue); font-size: 12.5px; }
+  @media (max-width: 760px) {
+    .marco { grid-template-columns: minmax(0, 1fr); }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--borde); }
+    main { padding: 16px; }
+    section { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="marco">
+  <nav aria-label="Secciones de la wiki">
+    <h1>Wiki de Gestión Galería</h1>
+    <p>Local: vive en esta PC (<span class="mono">D:\1_CODE\1_ProyectoGaleia\Wiki</span>).</p>
+    <label for="buscar" class="mono" style="position:absolute;left:-9999px">Buscar en la wiki</label>
+    <input id="buscar" type="search" placeholder="Buscar: respaldo, monitor, IP…" autocomplete="off">
+    <ol id="indice">
+      <li><a href="#inicio">Inicio</a></li>
+      <li><a href="#respaldos">Respaldos de QA</a></li>
+      <li><a href="#servidores">Servidores</a></li>
+      <li><a href="#monitor">Monitor de seguridad</a></li>
+      <li><a href="#red">Monitor de red (esta PC)</a></li>
+      <li><a href="#local">Entorno local (dev)</a></li>
+      <li><a href="#publicar">Publicar cambios</a></li>
+      <li><a href="#revisiones">Revisiones: CODIGO 369 y 123</a></li>
+      <li><a href="#accesos">Accesos y permisos</a></li>
+      <li><a href="#claves">Claves y secretos</a></li>
+      <li><a href="#cambios">Cambios de esta wiki</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="inicio">
+      <h2>Inicio</h2>
+      <p class="bajada">Lo que hay que tener a mano del sistema Gestión Galería: dónde están los respaldos, cómo entrar a cada
+        servidor, el monitor de seguridad y cómo pedir las revisiones. Se abre con doble clic en
+        <span class="mono">index.html</span> o con el acceso directo «Wiki Galería» del escritorio.</p>
+      <div class="tarjetas">
+        <a class="tarjeta" href="#respaldos"><b>Respaldos de QA</b><span id="tarjetaRespaldos">Uno por día en esta PC, 30 días</span></a>
+        <a class="tarjeta" href="https://galeriadev.pardelentes.com/monitor/" target="_blank" rel="noopener"><b>Monitor de seguridad</b><span>Ataques e ingresos de dev y QA</span></a>
+        <a class="tarjeta" href="#servidores"><b>Servidores</b><span>Dev y QA: direcciones, puertos y accesos</span></a>
+        <a class="tarjeta" href="#revisiones"><b>Revisiones</b><span>CODIGO 369 (auditoría) y CODIGO 123 (QA completo)</span></a>
+        <a class="tarjeta" href="#accesos"><b>Accesos y permisos</b><span>Roles, bloqueos, sesiones y desbloqueo de emergencia</span></a>
+      </div>
+    </section>
+
+    <section id="respaldos">
+      <h2>Respaldos de QA</h2>
+      <p class="bajada">Todos los días se guarda en esta PC una copia de la base de QA (<span class="mono">GaleriaQA</span>), verificada
+        dos veces: SQL Server la comprueba al armarla y la PC compara su huella al bajarla. Se conservan 30 días.</p>
+      <div class="estado" id="estadoRespaldos" role="status">
+        <span class="pildora alerta">Sin dato</span>
+        <span class="detalle">Todavía no corrió ningún respaldo, o falta el archivo <span class="mono">datos\respaldos.js</span>.</span>
+      </div>
+      <div class="caja-tabla"><table id="tablaRespaldos" hidden>
+        <thead><tr><th>Archivo</th><th>Fecha</th><th class="num">Tamaño</th><th>Huella</th></tr></thead><tbody></tbody>
+      </table></div>
+
+      <h3>Dónde están</h3>
+      <dl class="datos">
+        <dt>Carpeta</dt><dd><a href="file:///D:/Respaldos/GaleriaQA/" class="mono">D:\Respaldos\GaleriaQA</a> (acceso directo «Respaldos QA» en el escritorio)</dd>
+        <dt>Cada archivo</dt><dd><span class="mono">GaleriaQA_AAAAMMDD_HHMM.bak</span> + su huella <span class="mono">.sha256</span></dd>
+        <dt>Registro</dt><dd><span class="mono">D:\Respaldos\GaleriaQA\respaldos.log</span> (qué pasó en cada corrida)</dd>
+        <dt>En el servidor</dt><dd>los 3 últimos en <span class="mono">/data/galeria/qa/backups/</span> de QA</dd>
+      </dl>
+
+      <h3>Cuándo corre</h3>
+      <p>Todos los días a las <b>13:00</b>, con la tarea «Galeria - respaldo diario de QA» del Programador de tareas de Windows
+        (carpeta «Galeria»). Si a esa hora la PC estaba apagada, corre apenas se prenda. Si falla (por ejemplo, sin internet),
+        reintenta 3 veces cada 15 minutos. No abre ninguna ventana.</p>
+
+      <h3>Hacer uno ahora</h3>
+      <div class="comando"><pre>powershell -ExecutionPolicy Bypass -File D:\1_CODE\1_ProyectoGaleia\Infra\respaldos\respaldo-qa.ps1</pre><button type="button" data-copiar>Copiar</button></div>
+      <p>O en el Programador de tareas: clic derecho sobre la tarea → «Ejecutar».</p>
+
+      <h3>Cambiar la hora</h3>
+      <div class="comando"><pre>powershell -ExecutionPolicy Bypass -File D:\1_CODE\1_ProyectoGaleia\Infra\respaldos\instalar-tarea.ps1 -Hora 09:30</pre><button type="button" data-copiar>Copiar</button></div>
+
+      <h3>Restaurar</h3>
+      <p>Lo más simple: pedírselo a Claude, por ejemplo «restaura como copia el respaldo de QA del 02/10». Siempre se restaura
+        <b>como copia</b> (otra base) y recién después, si hace falta, se reemplaza la de QA. A mano:</p>
+      <ol class="pasos">
+        <li>Subir el archivo a QA:
+          <div class="comando"><pre>scp D:\Respaldos\GaleriaQA\GaleriaQA_20261002_2012.bak root@149.34.48.63:/data/galeria/qa/backups/</pre><button type="button" data-copiar>Copiar</button></div></li>
+        <li>Restaurarlo como copia (base <span class="mono">GaleriaQA_copia</span>), sin tocar la de QA. La clave de la base se usa dentro del contenedor:
+          <div class="comando"><pre>ssh root@149.34.48.63 "docker exec -i galeria-sql-qa bash -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -C -Q \"RESTORE DATABASE GaleriaQA_copia FROM DISK = N''/var/opt/mssql/backups/GaleriaQA_20261002_2012.bak'' WITH MOVE N''GaleriaDev'' TO N''/var/opt/mssql/data/GaleriaQA_copia.mdf'', MOVE N''GaleriaDev_log'' TO N''/var/opt/mssql/data/GaleriaQA_copia_log.ldf''\"'"</pre><button type="button" data-copiar>Copiar</button></div>
+          <span class="nota" style="display:block;margin-top:6px">Los nombres internos de los archivos de la base de QA son «GaleriaDev» y «GaleriaDev_log» (QA se armó desde una copia de dev). Probado el 02/10/2026: la copia quedó idéntica (324 movimientos, 38 contratos, 47 tablas).</span></li>
+        <li>Reemplazar la base de QA con la copia es otra decisión: primero se detiene la API de QA. Mejor hacerlo con Claude.</li>
+      </ol>
+
+      <h3>Si un día dice «error»</h3>
+      <ul class="pasos">
+        <li>Mirar <span class="mono">respaldos.log</span>: la última línea dice el motivo.</li>
+        <li>«QA no pudo hacer el respaldo»: el servidor o su base no respondieron; se reintenta solo.</li>
+        <li>«no se pudo bajar»: sin internet o la PC sin acceso SSH a QA (la llave de esta PC es la que entra).</li>
+        <li>«no coincide con el del servidor»: el archivo llegó dañado y se borró; el próximo intento lo vuelve a bajar.</li>
+      </ul>
+    </section>
+
+    <section id="servidores">
+      <h2>Servidores</h2>
+      <p class="bajada">Dos servidores en Elastika (Ubuntu 20.04, 2 núcleos, 1,9 GB). En los dos, desde internet solo responden SSH (22) y
+        la web (80 y 443); el resto de los puertos solo los ve esta PC. SSH entra solo con llave (sin contraseña).</p>
+      <div class="caja-tabla"><table>
+        <thead><tr><th></th><th>Desarrollo (dev)</th><th>QA</th></tr></thead>
+        <tbody>
+          <tr><td>Dirección</td><td class="mono">38.250.161.89</td><td class="mono">149.34.48.63</td></tr>
+          <tr><td>Aplicación</td><td><a href="https://galeriadev.pardelentes.com" target="_blank" rel="noopener">galeriadev.pardelentes.com</a></td><td><a href="https://qa.arrendandogamarra.com" target="_blank" rel="noopener">qa.arrendandogamarra.com</a></td></tr>
+          <tr><td>Rama que se publica</td><td><span class="mono">develop</span> (sola, al unir un PR)</td><td><span class="mono">release</span> (sola, al unir el PR de pase a QA)</td></tr>
+          <tr><td>API / front (solo esta PC)</td><td class="mono">:5091 / :3006</td><td class="mono">:5092 / :3001</td></tr>
+          <tr><td>Base de datos</td><td><span class="mono">sqlserver</span> → GaleriaDev (sin volumen)</td><td><span class="mono">galeria-sql-qa</span> → GaleriaQA (volúmenes en <span class="mono">/data/galeria/qa</span>)</td></tr>
+          <tr><td>Respaldo</td><td>manual (el último, del 26/09)</td><td>diario en esta PC (ver arriba)</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Entrar por SSH</h3>
+      <div class="comando"><pre>ssh root@38.250.161.89      # dev
+ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</button></div>
+      <p>Entra la llave de esta PC (y la de GitHub para los despliegues). Para dar acceso a otra PC hay que agregar su llave pública
+        desde una PC que ya entra. Detalles y cómo deshacer: <span class="mono">Infra\firewall\LEEME.md</span>.</p>
+      <h3>Conectarse a la base desde esta PC</h3>
+      <p>Por un túnel SSH que solo acepta la llave de esta PC (desde el 03/10/2026). <span class="mono">dev</span> y las
+        herramientas lo abren solos; para SSMS u otro cliente, abrirlo y usar <span class="mono">127.0.0.1,14331</span> (dev)
+        o <span class="mono">127.0.0.1,14332</span> (QA):</p>
+      <div class="comando"><pre>powershell -ExecutionPolicy Bypass -File D:\1_CODE\1_ProyectoGaleia\Infra\firewall\tunel-sql.ps1</pre><button type="button" data-copiar>Copiar</button></div>
+      <p class="nota">Pendiente de tu aprobación: cerrar el 1433 de los servidores también para la IP de esta casa (la v3 del
+        firewall, lista para instalar; ver <span class="mono">Infra\firewall\LEEME.md</span>).</p>
+      <h3>Mi IP cambió y no llego a un puerto cerrado</h3>
+      <p>La IP de esta PC es dinámica. <span class="mono">dev</span> la actualiza sola al arrancar; a mano:</p>
+      <div class="comando"><pre>powershell -ExecutionPolicy Bypass -File D:\1_CODE\1_ProyectoGaleia\Infra\firewall\permitir-mi-ip.ps1</pre><button type="button" data-copiar>Copiar</button></div>
+      <p class="nota">El 02/10/2026 se apagaron (sin borrar) los contenedores viejos de dev: <span class="mono">galeriaapi-prod</span>,
+        <span class="mono">galeriaauth-api</span>, <span class="mono">galeriamantenimiento-api</span> y <span class="mono">healthtest-api</span>.
+        Para volver a prender uno: <span class="mono">docker start &lt;nombre&gt;</span>.</p>
+    </section>
+
+    <section id="monitor">
+      <h2>Monitor de seguridad</h2>
+      <p class="bajada">Página instalable con lo que intenta entrar y lo que entra a los dos servidores: intentos por SSH, bloqueos del
+        firewall, baneos, pedidos web sospechosos, intentos contra el SQL Server e ingresos a la aplicación.</p>
+      <dl class="datos">
+        <dt>Dirección</dt><dd><a href="https://galeriadev.pardelentes.com/monitor/" target="_blank" rel="noopener">galeriadev.pardelentes.com/monitor/</a></dd>
+        <dt>Cómo entrar</dt><dd>Con la cuenta SuperAdmin de Galería dev (Google o correo y clave). Otro rol no ve datos.</dd>
+        <dt>Se actualiza</dt><dd>Una vez por minuto; arriba dice cuánto falta y el historial muestra qué trajo cada actualización.</dd>
+        <dt>«GitHub Actions»</dt><dd>En «Ingresos», una pastilla con el ícono de GitHub marca los ingresos por SSH que vienen de las máquinas de GitHub:
+          son los despliegues a dev y QA. Cada despliegue entra con una IP distinta y de cualquier país (casi siempre EE. UU. o Reino Unido) y con la llave de
+          despliegue (<span class="mono">github-actions-prod</span> en dev, <span class="mono">ollaraya@gmail.com</span> en QA), mientras que la PC entra con su
+          propia llave (<span class="mono">pardelentes@gmail.com</span>) desde su IP de casa. Un despliegue deja 1 conexión (API) y 7 (front), cada una a un minuto
+          de empezar su ejecución en GitHub. <b>La marca no prueba por sí sola que sea un despliegue tuyo</b>: el rango es de Azure y GitHub lo comparte con otros
+          clientes; hay que cotejar la hora con la ejecución en GitHub → Actions. No se marcan los ataques, solo los ingresos con llave.</dd>
+        <dt>Instalarlo</dt><dd>Chrome: ícono de instalar en la barra de direcciones. iPhone: Compartir → «Agregar a pantalla de inicio».</dd>
+        <dt>Código</dt><dd><span class="mono">Infra\monitor</span> (su LEEME explica todo)</dd>
+      </dl>
+    </section>
+
+    <section id="red">
+      <h2>Monitor de red (esta PC)</h2>
+      <p class="bajada">Ventanita de escritorio que mide cada segundo la pérdida de paquetes en cada tramo entre esta PC e internet y
+        dice dónde está el problema: <b>tu PC</b>, <b>tu red</b> (router intermedio o router principal) o <b>tu conexión</b>
+        (el proveedor). Se abre con el acceso directo «Monitor de red» del escritorio.</p>
+      <div class="caja-tabla"><table>
+        <thead><tr><th>Fila</th><th>Qué mide</th><th>Si se corta ahí…</th></tr></thead>
+        <tbody>
+          <tr><td>Tu PC</td><td>Enlace y dirección de la tarjeta (Ethernet)</td><td>La PC, su cable o el equipo al que se conecta</td></tr>
+          <tr><td>Router intermedio</td><td>Ping a <span class="mono">192.168.0.1</span></td><td>Ese router o el cable hasta él</td></tr>
+          <tr><td>Router principal</td><td>Ping a <span class="mono">192.168.1.1</span></td><td>El router principal o el cable entre los dos</td></tr>
+          <tr><td>Tu conexión</td><td>Primer equipo del proveedor (<span class="mono">10.115.222.20</span>)</td><td>La línea, el módem o el proveedor</td></tr>
+          <tr><td>Internet</td><td>Ping a <span class="mono">1.1.1.1</span> y <span class="mono">8.8.8.8</span></td><td>La red del proveedor, más adelante</td></tr>
+          <tr><td>DNS</td><td>Una consulta cada 5 segundos</td><td>Las páginas no cargan aunque haya conexión</td></tr>
+          <tr><td>LoL · LAN</td><td>El camino de la partida hasta Miami, <b>10 veces por segundo</b> con LoL abierto</td><td>Microcortes desde 0,2 s y saltos de ping, con el lugar: tu red, tu proveedor (su red o su enlace a Miami) o Riot</td></tr>
+        </tbody>
+      </table></div>
+      <p>Cuando internet deja de responder, el problema está en el primer tramo (de adentro hacia afuera) que tampoco respondió en
+        esos mismos segundos. Los routers y el proveedor se descubren solos (si cambian, se adapta).</p>
+      <p>La fila de LoL toma el servidor de la partida del registro del juego y, al terminar cada partida, lee su registro de red
+        (la demora y los paquetes perdidos que vio el juego cada 10 s) y lo cruza con lo medido: si todo hasta Miami estaba
+        normal, el lag fue en Riot. Queda en <span class="mono">%LOCALAPPDATA%\MonitorRed\lol.csv</span>.
+        Los tirones de hasta ~90 ms en el ping a los routers son normales: el router atiende los pings aparte y no afectan al juego.</p>
+      <dl class="datos">
+        <dt>Cortes</dt><dd>Cada corte de 2 segundos o más queda en <span class="mono">%LOCALAPPDATA%\MonitorRed\cortes.csv</span> (se abre con Excel): cuándo, cuánto duró y dónde fue. Clic derecho → «Ver el registro de cortes».</dd>
+        <dt>Opciones</dt><dd>Arrastrar para moverlo; doble clic lo achica a una línea; clic derecho: siempre visible, abrir al iniciar Windows, copiar el diagnóstico (para el proveedor), volver a buscar los routers.</dd>
+        <dt>Consumo</dt><dd>Unos 35 MB de memoria y menos del 0,2 % del procesador.</dd>
+        <dt>Código</dt><dd><span class="mono">Infra\monitor-red</span> (su LEEME explica cómo decide y cómo probarlo)</dd>
+      </dl>
+      <h3>Recompilarlo (si se cambia el código)</h3>
+      <div class="comando"><pre>powershell -ExecutionPolicy Bypass -File D:\1_CODE\1_ProyectoGaleia\Infra\monitor-red\construir.ps1</pre><button type="button" data-copiar>Copiar</button></div>
+    </section>
+
+    <section id="local">
+      <h2>Entorno local (dev)</h2>
+      <p class="bajada">En PowerShell, desde cualquier carpeta, el comando <span class="mono">dev</span> abre tres ventanas: «GALEIA - Dev Hub»,
+        el backend (API en <span class="mono">http://localhost:5094</span>) y el frontend (<span class="mono">http://localhost:5173</span>).</p>
+      <ul class="pasos">
+        <li><b>Parar:</b> Ctrl+C en el Dev Hub, o cerrar esa ventana (cierra las otras dos).</li>
+        <li><b>Reiniciar:</b> parar y volver a escribir <span class="mono">dev</span>. Hace falta después de traer cambios del backend:
+          la API local no se recompila sola (el frontend sí se actualiza solo).</li>
+        <li>Al arrancar, actualiza la IP de esta PC en el firewall de dev para poder llegar a la base.</li>
+      </ul>
+    </section>
+
+    <section id="publicar">
+      <h2>Publicar cambios</h2>
+      <ol class="pasos">
+        <li>Rama nueva desde <span class="mono">develop</span>, un commit, probar en el navegador.</li>
+        <li>PR a <span class="mono">develop</span> → al unirlo se publica solo en <b>dev</b>.</li>
+        <li>PR de <span class="mono">develop</span> a <span class="mono">release</span> («Pase a QA: …») → al unirlo se publica solo en <b>QA</b>.
+          No unir el del backend mientras se está publicando develop.</li>
+        <li><span class="mono">master</span> = producción: todavía no (primero se cierra QA y todas las funcionalidades).</li>
+      </ol>
+      <p>Repositorios: <a href="https://github.com/ParDeLentesLabs/GaleriaApi" target="_blank" rel="noopener">GaleriaApi</a> (backend),
+        <a href="https://github.com/ParDeLentesLabs/GaleriaFrontApp" target="_blank" rel="noopener">GaleriaFrontApp</a> (frontend) y
+        <a href="https://github.com/ParDeLentesLabs/GaleriaInfra" target="_blank" rel="noopener">GaleriaInfra</a> (privado: las carpetas
+        <span class="mono">Infra</span> y <span class="mono">Wiki</span> de esta PC, o sea el monitor de seguridad, el firewall, los respaldos, el SQL Server, el monitor de red y esta wiki).</p>
+      <p>En GaleriaInfra el flujo es el mismo (rama nueva desde <span class="mono">develop</span>, un commit, PR a <span class="mono">develop</span>), pero unir el PR no
+        publica nada: lo que va a los servidores se sube con los scripts de cada carpeta (por ejemplo <span class="mono">bash Infra/monitor/publicar.sh</span>).
+        Los archivos que corren en Linux van siempre con LF, y nunca claves ni llaves en el repositorio.</p>
+    </section>
+
+    <section id="revisiones">
+      <h2>Revisiones: CODIGO 369 y CODIGO 123</h2>
+      <p class="bajada">Basta con escribirle a Claude la palabra clave; cada una sigue su protocolo y deja un informe con fecha.</p>
+      <div class="caja-tabla"><table>
+        <thead><tr><th>Palabra clave</th><th>Qué hace</th><th>Protocolo e informes</th></tr></thead>
+        <tbody>
+          <tr><td><b>CODIGO 369</b></td><td>Auditoría: seguridad, datos, negocio, pantallas y calidad. Informa; no arregla.
+            Admite un área: «CODIGO 369 seguridad».</td><td class="mono">revision-369\README.md<br>revision-369\informes\</td></tr>
+          <tr><td><b>CODIGO 123</b></td><td>QA completo: prueba cada módulo, pantalla y endpoint, librerías desactualizadas,
+            errores, inconsistencias y fugas; propone el arreglo de cada problema. Trabaja sobre una copia de QA que se
+            borra al final. «CODIGO 123 arregla F-01» aplica un arreglo (con tu conformidad antes del PR).</td><td class="mono">qa-123\README.md<br>qa-123\informes\</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Últimas</h3>
+      <dl class="datos">
+        <dt>369 · 03/10/2026 (7.ª)</dt><dd>Nada empeoró: dev sirve exactamente develop, datos sanos en dev y QA, 422 pruebas en verde,
+          0 errores en los registros de las APIs. Lo urgente sigue siendo pasar develop a release (10 commits): QA todavía publica
+          las fotos de ayuda con inquilinos reales. No se recorrieron pantallas (la contraseña que Chrome guarda para dev es vieja).
+          Informe <span class="mono">revision-369\informes\2026-10-03-4.md</span>.</dd>
+        <dt>369 · 03/10/2026 (6.ª)</dt><dd>Servidores y datos estables (controles en 0 salvo lo ya registrado; invariantes 0 en 9). Lo urgente sigue
+          siendo pasar develop a release: QA todavía publica las fotos de ayuda con inquilinos reales. Informe
+          <span class="mono">revision-369\informes\2026-10-03-3.md</span>.</dd>
+        <dt>123 · 04/10/2026 (fotos de ayuda, factor del agua y /tutoriales)</dt><dd>Las 48 fotos del Centro de Ayuda volvieron,
+          rehechas sobre la copia con datos inventados; cada número coincide con su explicación y todas se ven a su tamaño
+          (Front #156). El factor del agua ya no arranca en 1.00: cada cambio queda en un historial (fecha y quién) y la
+          pantalla abre con el último (B-51, Api #130 y Front #157). Abrir o recargar <span class="mono">/tutoriales</span>
+          ya funciona en el servidor (B-52, Front #158). Verificado en dev y pasado a QA el mismo día (release Api #131 y
+          Front #159, con respaldo previo <span class="mono">GaleriaQA_20261004_1545.bak</span>): en QA las 154 fotos son
+          las del repositorio y <span class="mono">/tutoriales</span> abre directo. Registro en
+          <span class="mono">qa-123\README.md</span>.</dd>
+        <dt>123 · 04/10/2026 (arreglo de I-01 y release)</dt><dd>Los ingresos del mes ya dan un solo total: cada recibo cuenta en la moneda
+          en que entró a la caja (un recibo en dólares pagado en soles suma sus soles), igual en Caja, tablero, Acumulado,
+          Ventas, Ganancias, Detalle de ingresos, Por concepto y Control de cobranza. Probado con datos nuevos y en dev, y pasado
+          a QA junto con todos los arreglos que esperaban (QA ya no sirve las fotos con inquilinos reales). Informe
+          <span class="mono">qa-123\informes\2026-10-04-2.md</span>.</dd>
+      </dl>
+    </section>
+
+    <section id="accesos">
+      <h2>Accesos y permisos</h2>
+      <p class="bajada">Quién entra al sistema, qué ve cada rol y qué hacer cuando alguien no puede ingresar. Las reglas son las mismas
+        en dev, QA y producción. El detalle para quien opera está en el Centro de Ayuda («Usuarios y Accesos», «Ingreso y sesión» y
+        «Roles y permisos»).</p>
+
+      <h3>Roles</h3>
+      <div class="caja-tabla"><table>
+        <thead><tr><th>Rol</th><th>Qué hace</th><th>Qué no</th></tr></thead>
+        <tbody>
+          <tr><td><b>SuperAdmin</b><br>(máximo 3)</td><td>Todo, también la configuración del sistema (constantes, series, plan de cuentas, plantilla del
+            contrato, estado del sistema), los roles y sus módulos, las sesiones, la auditoría y desbloquear cuentas.</td>
+            <td>Sin límites. Solo pueden serlo los correos de <span class="mono">Seguridad:SuperAdminsPermitidos</span> (en dev y QA salen de la variable <span class="mono">SUPERADMINS_PERMITIDOS</span> del repositorio de la API; en esta PC, de appsettings.json) y nunca más de 3 a la vez.</td></tr>
+          <tr><td><b>AdminGaleria</b></td><td>Todo lo funcional de sus galerías y los usuarios de esas galerías: crea, corrige, restablece la contraseña,
+            cambia el rol, asigna galerías, activa o desactiva. Anula recibos, egresos, gastos y contratos.</td>
+            <td>La configuración del sistema; crear o ser SuperAdmin; tocar su propia cuenta o la de un SuperAdmin.</td></tr>
+          <tr><td><b>Cobranzas</b></td><td>El operador, como el nivel 2 de FoxPro: padrón, lectura manual de luz, cobros, egreso de caja, gastos, cuenta corriente,
+            recibos de mantenimiento, detalle de ingresos, fechas de vencimiento e Historial.</td>
+            <td>Anular recibos, egresos o contratos; las pantallas de Tiendas, Inquilinos y Contratos; los reportes de deudores.</td></tr>
+          <tr><td><b>Contabilidad</b></td><td>Impuestos, gastos de mantenimiento, egreso de caja y los reportes, con el tipo de cambio.</td>
+            <td>Inquilinos, contratos, tiendas, cobros, historial.</td></tr>
+          <tr><td><b>Lector</b></td><td>Ve, imprime y exporta lo mismo que AdminGaleria (sin configuración ni usuarios).</td>
+            <td>Registrar o modificar: sus botones salen apagados con el motivo y el servidor también lo rechaza.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="nota">Cada rol trae una lista de módulos que el SuperAdmin ajusta en <b>Usuarios y accesos → Roles</b>. Una pantalla solo se abre
+        con su módulo y los datos que lee piden ese mismo módulo: sin él, «Acceso no autorizado» en pantalla y 403 en la API. Cambiar los
+        módulos de un rol obliga a sus usuarios a volver a ingresar. Un módulo nuevo (como Historial, el 5016) se crea solo al arrancar la
+        API y se da a los roles que ya tienen el padrón; desde entonces manda la pantalla de Accesos.</p>
+
+      <h3>Ingreso, bloqueo y sesión</h3>
+      <ul class="pasos">
+        <li><b>Contraseñas:</b> nadie cambia la suya. La pone y la restablece la administración (un SuperAdmin o el AdminGaleria de esa
+          galería) y se la entrega en privado; al restablecerla se cierran las sesiones de esa persona. No hay «olvidé mi contraseña».</li>
+        <li><b>Bloqueo:</b> 5 contraseñas incorrectas seguidas bloquean la cuenta 5 minutos; si al volver fallan otras 5, queda
+          bloqueada y los SuperAdmin ven el aviso en la campana roja de la cabecera. Solo un SuperAdmin la desbloquea (Usuarios →
+          acciones → «Desbloquear cuenta»). Ingresar bien lo pone todo en cero. Además, cada dirección de red tiene un tope de
+          30 intentos de ingreso por minuto (<span class="mono">Seguridad:IngresosPorMinuto</span>).</li>
+        <li><b>Sesión:</b> vive en el servidor (tabla <span class="mono">dbo.SesionUsuario</span>). Se cierra sola a los 30 minutos sin usar el
+          sistema, con aviso 2 minutos antes (<span class="mono">Sesion:InactividadMinutos</span>), y a las 12 horas de haber ingresado.
+          «Salir» la cierra de verdad. El SuperAdmin ve las abiertas en la pestaña Sesiones y puede cerrarlas.</li>
+        <li><b>Cierres automáticos:</b> desactivar o eliminar al usuario, cambiarle el rol, las galerías o la contraseña, y cambiar los
+          módulos de su rol.</li>
+      </ul>
+
+      <h3>Si todos los SuperAdmin quedaran bloqueados</h3>
+      <p>Nadie podría entrar a Accesos para desbloquear. Desde esta PC, con el túnel a la base abierto (ver «Servidores»), cambiando el
+        correo y con la opción <span class="mono">-I</span> de sqlcmd (sin ella falla por el trigger de <span class="mono">dbo.Usuario</span>):</p>
+      <div class="comando"><pre>UPDATE dbo.Usuario
+SET IntentosFallidos = 0, BloqueadoHasta = NULL, BloqueosSeguidos = 0,
+    CuentaBloqueada = 0, CuentaBloqueadaEn = NULL, UltimoFalloIngreso = NULL
+WHERE Email = N'correo@ejemplo.com';</pre><button type="button" data-copiar>Copiar</button></div>
+      <p>Para cerrar a la fuerza todas las sesiones abiertas (por ejemplo, ante una sospecha); tardan hasta 15 segundos en notarlo:</p>
+      <div class="comando"><pre>UPDATE dbo.SesionUsuario
+SET CerradaEnUtc = SYSUTCDATETIME(), MotivoCierre = N'administrador'
+WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</button></div>
+      <p class="nota alerta">Cambiar quién puede ser SuperAdmin se hace con la variable <span class="mono">SUPERADMINS_PERMITIDOS</span> del
+        repositorio de la API (GitHub, Settings, Secrets and variables, Actions, Variables; correos separados por coma) y volviendo a publicar
+        la API. Si la variable no existe rigen los tres correos que traen los workflows de deploy (pardelentes, ollaraya y juan). En esta PC se edita
+        <span class="mono">Seguridad:SuperAdminsPermitidos</span> en appsettings.json. La lista no se cambia desde la pantalla a propósito, y el
+        workflow de producción todavía no la lleva: hay que definirla al montar producción.</p>
+    </section>
+
+    <section id="claves">
+      <h2>Claves y secretos</h2>
+      <ul class="pasos">
+        <li>Nunca en el repositorio. Los despliegues las toman de los secretos de GitHub; los servidores, de variables de los contenedores.</li>
+        <li>En esta PC: <span class="mono">appsettings.Development.json</span> del backend (no se sube a git).</li>
+        <li>Monitor: la clave con que dev pide los datos de QA está en <span class="mono">/etc/galeria-monitor.secreto</span> de cada servidor (solo root).</li>
+        <li class="nota alerta">Pendiente de tu aprobación: claves de base de datos distintas para dev y QA, guardadas solo en esta PC y cifradas con tu
+          usuario de Windows (ver la propuesta en la conversación del 02/10/2026).</li>
+      </ul>
+    </section>
+
+    <section id="cambios">
+      <h2>Cambios de esta wiki</h2>
+      <ul class="pasos">
+        <li><b>02/10/2026</b> — Primera versión: respaldos diarios de QA, servidores, monitor, entorno local, publicación, revisiones y claves.</li>
+        <li><b>02/10/2026</b> — Revisiones: resumen de la última del 369 y del primer QA del CODIGO 123.</li>
+        <li><b>02/10/2026</b> — Ícono propio (libro verde, <span class="mono">icono-wiki.ico</span>) para el acceso «Wiki Galería» del escritorio, también enlazado como ícono de la página. Ya no se desplaza hacia los costados (los comandos largos se desplazan dentro de su recuadro).</li>
+        <li><b>03/10/2026</b> — Revisiones: cuarta revisión del CODIGO 369.</li>
+        <li><b>03/10/2026</b> — Revisiones: segundo QA del CODIGO 123. El entorno de pruebas suma «reconstruir» (recompila y relanza la API de pruebas desde otra rama sin restaurar la copia).</li>
+        <li><b>03/10/2026</b> — Revisiones: tercer QA del CODIGO 123 y quinta revisión del CODIGO 369 (en «Últimas» quedan las dos más recientes de cada uno; el resto, en sus carpetas de informes).</li>
+        <li><b>03/10/2026</b> — Revisiones: cuarto QA del CODIGO 123 y sexta revisión del CODIGO 369.</li>
+        <li><b>03/10/2026</b> — Nueva sección «Monitor de red (esta PC)»: el gadget de escritorio que mide la pérdida de paquetes y dice si el problema es la PC, los routers o el proveedor.</li>
+        <li><b>03/10/2026</b> — Revisiones: séptima revisión del CODIGO 369.</li>
+        <li><b>03/10/2026</b> — Servidores: la PC llega a las bases por un túnel SSH autenticado con su llave («Conectarse a la base desde esta PC»).</li>
+        <li><b>03/10/2026</b> — Monitor de red: fila «LoL · LAN» intensiva (microcortes y saltos de ping en el camino a la partida, y lectura del registro de red del juego al terminar).</li>
+        <li><b>04/10/2026</b> — Revisiones: arreglo de I-01 (una sola regla de ingresos) y release a QA.</li>
+        <li><b>04/10/2026</b> — Revisiones: quinto QA del CODIGO 123 (los usuarios de prueba se crean directo en la copia y las pantallas se recorren con cada rol en «front123»).</li>
+        <li><b>04/10/2026</b> — Revisiones: las fotos de ayuda rehechas con datos de ejemplo (F-12); sale de «Últimas» el quinto QA (sigue en su informe).</li>
+        <li><b>04/10/2026</b> — Revisiones: arreglados en develop el factor del agua con historial (B-51) y la apertura directa de /tutoriales (B-52).</li>
+        <li><b>04/10/2026</b> — Revisiones: fotos de ayuda, factor del agua y /tutoriales pasados a QA (release Api #131 / Front #159).</li>
+        <li><b>05/10/2026</b> — Nueva sección «Accesos y permisos»: los roles y lo que hace cada uno, las reglas de ingreso (bloqueo, sesión, contraseñas solo de la administración) y el desbloqueo de emergencia por SQL.</li>
+        <li><b>05/10/2026</b> — Accesos y permisos: la lista de SuperAdmin autorizados llega a dev y QA por la variable <span class="mono">SUPERADMINS_PERMITIDOS</span> (no por appsettings.json); accesos, anulación de contratos, Historial y permisos pasados a develop (Api #132–#136 / Front #160–#163) y a QA (release Api #137 / Front #164, con respaldo previo <span class="mono">GaleriaQA_20261005_1213.bak</span>).</li>
+        <li><b>06/10/2026</b> — Monitor de seguridad 1.2: los ingresos por SSH que vienen de GitHub Actions (los despliegues a dev y QA) llevan la marca «GitHub Actions» y la cifra de ingresos dice cuántos fueron de GitHub; explicado en la sección del monitor, con lo que la marca no prueba.</li>
+        <li><b>07/10/2026</b> — Infra y Wiki pasan a tener repositorio propio en GitHub, <b>GaleriaInfra</b> (privado), con rama <span class="mono">develop</span> y el mismo flujo de PR; explicado en «Publicar cambios».</li>
+      </ul>
+      <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
+    </section>
+  </main>
+</div>
+
+<script src="datos/respaldos.js"></script>
+<script>
+  'use strict';
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Estado de los respaldos (lo escribe Infra\respaldos\respaldo-qa.ps1 en datos\respaldos.js).
+  const e = window.ESTADO_RESPALDOS;
+  if (e) {
+    const horas = (Date.now() - new Date(e.actualizado.replace(' ', 'T')).getTime()) / 3600000;
+    const viejo = horas > 30;
+    const clase = e.resultado !== 'ok' ? 'error' : viejo ? 'alerta' : 'ok';
+    const titulo = e.resultado !== 'ok' ? 'Falló el último respaldo' : viejo ? 'Respaldo atrasado' : 'Al día';
+    document.getElementById('estadoRespaldos').innerHTML =
+      `<span class="pildora ${clase}">${esc(titulo)}</span>` +
+      `<span class="detalle">Última corrida: ${esc(e.actualizado)}${viejo ? ` (hace ${Math.round(horas)} horas)` : ''} · ${esc(e.mensaje)}</span>`;
+    const filas = e.archivos || [];
+    document.getElementById('tarjetaRespaldos').textContent = filas.length
+      ? `${filas.length} ${filas.length === 1 ? 'copia' : 'copias'} · la última: ${filas[0].fecha}`
+      : 'Uno por día en esta PC, 30 días';
+    if (filas.length) {
+      const tabla = document.getElementById('tablaRespaldos');
+      tabla.querySelector('tbody').innerHTML = filas.map((f) =>
+        `<tr><td class="mono">${esc(f.nombre)}</td><td>${esc(f.fecha)}</td><td class="num">${esc(f.mb)} MB</td><td class="mono">${esc(f.sha)}</td></tr>`).join('');
+      tabla.hidden = false;
+    }
+  }
+
+  // Copiar comandos.
+  document.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', async () => {
+    const texto = b.parentElement.querySelector('pre').innerText;
+    try { await navigator.clipboard.writeText(texto); b.textContent = 'Copiado'; } catch { b.textContent = 'Selecciónalo'; }
+    setTimeout(() => { b.textContent = 'Copiar'; }, 1600);
+  }));
+
+  // Buscar: oculta las secciones que no tienen el texto.
+  const secciones = [...document.querySelectorAll('main section')];
+  document.getElementById('buscar').addEventListener('input', (ev) => {
+    const q = ev.target.value.trim().toLowerCase();
+    secciones.forEach((s) => { s.hidden = !!q && !s.innerText.toLowerCase().includes(q); });
+  });
+
+  // Marca en el índice la sección que se está viendo.
+  const enlaces = [...document.querySelectorAll('#indice a')];
+  const marcar = () => {
+    let actual = secciones[0];
+    for (const s of secciones) if (!s.hidden && s.getBoundingClientRect().top < 120) actual = s;
+    enlaces.forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + actual.id)));
+  };
+  addEventListener('scroll', marcar, { passive: true });
+  marcar();
+</script>
+</body>
+</html>

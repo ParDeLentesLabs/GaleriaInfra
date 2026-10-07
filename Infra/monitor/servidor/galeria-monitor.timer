@@ -1,0 +1,11 @@
+[Unit]
+Description=Corre el recolector del monitor de seguridad cada minuto, en un segundo fijo
+
+# instalar.sh cambia @SEGUNDO@ por el «segundo» de galeria-monitor.<rol>.json (QA 00, dev 15): así dev trae
+# los datos de QA ya listos y la app sabe cuándo llega la próxima actualización.
+[Timer]
+OnCalendar=*-*-* *:*:@SEGUNDO@
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

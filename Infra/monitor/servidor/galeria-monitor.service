@@ -1,0 +1,15 @@
+[Unit]
+Description=Monitor de seguridad de Galería: junta ataques e ingresos (Infra/monitor)
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/galeria-monitor/recolector.py
+# Servidores chicos: cede la CPU y el disco a todo lo demás, y nunca pasa de 256 MB (usa ~20).
+Nice=10
+IOSchedulingClass=idle
+MemoryLimit=256M
+UMask=0077
+TimeoutStartSec=900
+# En el journal solo los avisos del recolector (systemd igual anota que empezó y terminó).
+LogLevelMax=notice

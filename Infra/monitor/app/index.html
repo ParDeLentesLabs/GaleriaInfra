@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Monitor de seguridad</title>
+  <meta name="description" content="Ataques e ingresos a los servidores de Galería (desarrollo y QA).">
+  <meta name="theme-color" content="#0d1319" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="iconos/icono-192.png">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+
+  <!-- Ingreso: solo SuperAdmin de Galería. -->
+  <section id="ingreso" class="ingreso" hidden>
+    <div class="ingreso-caja">
+      <div class="marca">
+        <img src="iconos/favicon.svg" alt="" width="40" height="40">
+        <div>
+          <h1>Monitor de seguridad</h1>
+          <p>Ataques e ingresos a los servidores de Galería</p>
+        </div>
+      </div>
+      <p class="ingreso-nota">Entra con tu cuenta de Galería. Solo el SuperAdmin puede ver este monitor.</p>
+      <button id="usarSesion" class="boton boton-principal" type="button" hidden>Usar mi sesión abierta de Galería</button>
+      <form id="formIngreso" class="formulario" autocomplete="on">
+        <label for="usuario">Correo o usuario</label>
+        <input id="usuario" name="username" type="text" autocomplete="username" required>
+        <label for="clave">Contraseña</label>
+        <input id="clave" name="password" type="password" autocomplete="current-password" required>
+        <button class="boton boton-principal" type="submit">Entrar</button>
+      </form>
+      <div class="separador"><span>o</span></div>
+      <div id="botonGoogle" class="boton-google"></div>
+      <p id="ingresoMensaje" class="mensaje" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <!-- Tablero -->
+  <div id="tablero" hidden>
+    <header class="barra">
+      <div class="barra-fila">
+        <div class="marca marca-chica">
+          <img src="iconos/favicon.svg" alt="" width="28" height="28">
+          <div>
+            <h1>Monitor de seguridad</h1>
+            <p id="actualizado" class="actualizado">Cargando…</p>
+          </div>
+        </div>
+        <div class="barra-acciones">
+          <button id="instalar" class="boton boton-suave" type="button" hidden>Instalar app</button>
+          <button id="refrescar" class="boton boton-suave" type="button" aria-label="Actualizar ahora">Actualizar</button>
+          <button id="salir" class="boton boton-suave" type="button">Salir</button>
+        </div>
+      </div>
+      <div class="barra-fila barra-controles">
+        <div class="segmentado" role="tablist" aria-label="Servidor" id="pestanasServidor"></div>
+        <div class="segmentado" role="radiogroup" aria-label="Período" id="pestanasVentana">
+          <button type="button" role="radio" data-ventana="24h">24 horas</button>
+          <button type="button" role="radio" data-ventana="7d">7 días</button>
+          <button type="button" role="radio" data-ventana="30d">30 días</button>
+        </div>
+        <!-- Cuánto falta para la próxima actualización (al ritmo del servidor) y lo que trajo cada una. -->
+        <div id="sincro" class="sincro esperando">
+          <span class="sincro-estado" aria-hidden="true"></span>
+          <span class="sincro-textos">
+            <span id="sincroTexto" class="sincro-texto">Conectando…</span>
+            <span id="sincroUltima" class="sincro-ultima"></span>
+          </span>
+          <button id="verHistorial" class="boton-texto" type="button" aria-expanded="false" aria-controls="historial">Historial</button>
+          <div id="historial" class="historial" hidden>
+            <h2>Últimas actualizaciones</h2>
+            <p>El servidor arma datos nuevos una vez por minuto; el monitor los pide en cuanto están listos.</p>
+            <ol id="historialLista"></ol>
+          </div>
+        </div>
+      </div>
+      <div class="sincro-linea" aria-hidden="true"><span id="sincroAvance"></span></div>
+      <p id="anuncio" class="visualmente-oculto" role="status" aria-live="polite"></p>
+    </header>
+
+    <main id="contenido" class="contenido" tabindex="-1">
+      <div id="avisoConexion" class="aviso aviso-alerta" role="status" hidden></div>
+
+      <section class="comparacion" id="comparacion" aria-label="Los dos servidores de un vistazo"></section>
+
+      <section class="tarjeta" aria-labelledby="t-estado">
+        <div class="tarjeta-cabeza">
+          <h2 id="t-estado">Defensas</h2>
+          <span class="nota" id="estadoNota"></span>
+        </div>
+        <div id="defensas" class="defensas"></div>
+        <ul id="alertas" class="alertas"></ul>
+      </section>
+
+      <section class="kpis" id="kpis" aria-label="Cifras del período"></section>
+      <p id="kpisNota" class="nota kpis-nota" hidden></p>
+
+      <section class="tarjeta" aria-labelledby="t-actividad">
+        <div class="tarjeta-cabeza">
+          <h2 id="t-actividad">Actividad</h2>
+          <span class="nota" id="actividadNota"></span>
+        </div>
+        <div id="leyenda" class="leyenda"></div>
+        <div id="grafico" class="grafico"></div>
+      </section>
+
+      <div class="columnas">
+        <section class="tarjeta tarjeta-ancha" aria-labelledby="t-ips">
+          <div class="tarjeta-cabeza">
+            <h2 id="t-ips">IP que más atacan</h2>
+            <span class="nota">Toca una fila para ver todo lo que hizo</span>
+          </div>
+          <div class="tabla-caja"><table class="tabla" id="tablaIps"></table></div>
+        </section>
+
+        <section class="tarjeta" aria-labelledby="t-usuarios">
+          <div class="tarjeta-cabeza"><h2 id="t-usuarios">Usuarios que prueban por SSH</h2></div>
+          <div id="usuarios" class="barras-lista"></div>
+          <div class="tarjeta-cabeza sub"><h3>Puertos cerrados que tocaron</h3></div>
+          <div id="puertosAtacados" class="barras-lista"></div>
+          <div class="tarjeta-cabeza sub"><h3>Rutas web sospechosas</h3></div>
+          <div id="rutasWeb" class="barras-lista"></div>
+        </section>
+      </div>
+
+      <section class="tarjeta" aria-labelledby="t-ingresos">
+        <div class="tarjeta-cabeza">
+          <h2 id="t-ingresos">Ingresos</h2>
+          <span class="nota">Quién entró al servidor (SSH) y a la aplicación · «GitHub Actions» = una máquina de GitHub (los despliegues)</span>
+        </div>
+        <div class="tabla-caja"><table class="tabla" id="tablaIngresos"></table></div>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="t-eventos">
+        <div class="tarjeta-cabeza">
+          <h2 id="t-eventos">Eventos</h2>
+          <span class="nota" id="eventosNota"></span>
+        </div>
+        <div class="filtros">
+          <div id="filtrosTipo" class="chips" role="group" aria-label="Tipos de evento"></div>
+          <label class="buscar">
+            <span class="visualmente-oculto">Buscar por IP, usuario o ruta</span>
+            <input id="buscar" type="search" placeholder="Buscar IP, usuario, ruta…" autocomplete="off">
+          </label>
+        </div>
+        <div class="tabla-caja tabla-alta"><table class="tabla" id="tablaEventos"></table></div>
+      </section>
+
+      <div class="columnas">
+        <section class="tarjeta" aria-labelledby="t-baneos">
+          <div class="tarjeta-cabeza">
+            <h2 id="t-baneos">Baneos de fail2ban</h2>
+            <span class="nota" id="baneadasNota"></span>
+          </div>
+          <div class="tabla-caja tabla-media"><table class="tabla" id="tablaBaneos"></table></div>
+        </section>
+        <section class="tarjeta" aria-labelledby="t-puertos">
+          <div class="tarjeta-cabeza">
+            <h2 id="t-puertos">Puertos del servidor</h2>
+            <span class="nota">Abiertos a internet, cerrados por el firewall o solo internos</span>
+          </div>
+          <div class="tabla-caja tabla-media"><table class="tabla" id="tablaPuertos"></table></div>
+        </section>
+      </div>
+
+      <section class="tarjeta" aria-labelledby="t-sql">
+        <div class="tarjeta-cabeza">
+          <h2 id="t-sql">SQL Server</h2>
+          <span class="nota" id="sqlNota"></span>
+        </div>
+        <div id="sqlResumen" class="sql-resumen"></div>
+        <div id="sqlGrafico" class="grafico grafico-bajo"></div>
+        <div class="columnas columnas-interior">
+          <div>
+            <h3>IP que más lo atacaron (toda la historia)</h3>
+            <div class="tabla-caja tabla-media"><table class="tabla" id="tablaSqlIps"></table></div>
+          </div>
+          <div>
+            <h3>Conectados ahora</h3>
+            <div class="tabla-caja tabla-media"><table class="tabla" id="tablaSqlConexiones"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="columnas">
+        <section class="tarjeta" aria-labelledby="t-app">
+          <div class="tarjeta-cabeza">
+            <h2 id="t-app">Intentos de ingreso a la aplicación</h2>
+            <span class="nota">Pedidos al login, con su resultado</span>
+          </div>
+          <div class="tabla-caja tabla-media"><table class="tabla" id="tablaApp"></table></div>
+        </section>
+        <section class="tarjeta" aria-labelledby="t-trafico">
+          <div class="tarjeta-cabeza">
+            <h2 id="t-trafico">Tráfico web (48 horas)</h2>
+            <span class="nota" id="traficoNota"></span>
+          </div>
+          <div id="traficoGrafico" class="grafico grafico-bajo"></div>
+        </section>
+      </div>
+
+      <section class="tarjeta" aria-labelledby="t-servidor">
+        <div class="tarjeta-cabeza">
+          <h2 id="t-servidor">El servidor</h2>
+          <span class="nota" id="servidorNota"></span>
+        </div>
+        <div id="servidor" class="servidor"></div>
+        <h3>Contenedores</h3>
+        <div class="tabla-caja tabla-media"><table class="tabla" id="tablaContenedores"></table></div>
+      </section>
+
+      <footer class="pie">
+        <p>Los datos los junta una vez por minuto un recolector en cada servidor: <code>auth.log</code> (SSH),
+          <code>fail2ban.log</code>, el registro del firewall, el de nginx, el del SQL Server y la auditoría de la
+          aplicación. Se guardan 30 días; los intentos contra el SQL, desde que hay registro. Las cifras de 7 y 30 días
+          se recalculan cada 10 y 20 minutos. Horas en hora de Perú.</p>
+        <p id="pieVersion"></p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Detalle de una IP -->
+  <div id="detalle" class="detalle" hidden>
+    <div class="detalle-fondo" data-cerrar></div>
+    <aside class="detalle-panel" role="dialog" aria-modal="true" aria-labelledby="detalleTitulo">
+      <div class="detalle-cabeza">
+        <h2 id="detalleTitulo"></h2>
+        <button class="boton boton-suave" type="button" data-cerrar>Cerrar</button>
+      </div>
+      <div id="detalleCuerpo"></div>
+    </aside>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
