@@ -1,0 +1,22 @@
+# Este repositorio (GaleriaInfra) versiona solo Infra/ y Wiki/.
+# La raíz del proyecto en la PC tiene además Backend/ y Frontend/ (repositorios aparte), documentos, copias de
+# seguridad y scripts sueltos que no se suben: se ignora todo lo de la raíz salvo lo de la lista.
+/*
+!/.gitattributes
+!/.gitignore
+!/README.md
+!/Infra/
+!/Wiki/
+
+# Compilaciones y archivos generados
+Infra/monitor-red/bin/
+Infra/monitor-red/obj/
+Infra/monitor-red/app/
+__pycache__/
+*.pyc
+
+# Lo escribe cada día la tarea de respaldo (Infra/respaldos/respaldo-qa.ps1); la wiki funciona sin él
+Wiki/datos/
+
+# Datos de prueba sacados de los servidores: llevan IP reales (ver Infra/monitor/LEEME.md)
+Infra/monitor/pruebas/todo-prueba.json

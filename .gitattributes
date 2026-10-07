@@ -1,0 +1,18 @@
+# Lo que corre en los servidores Linux va siempre con LF: un CR rompe bash, systemd y nginx.
+# (En esta PC git convierte los saltos de línea al sacar los archivos; sin esto, un .sh saldría con CRLF.)
+*.sh      text eol=lf
+*.py      text eol=lf
+*.service text eol=lf
+*.timer   text eol=lf
+*.conf    text eol=lf
+*.local   text eol=lf
+Infra/monitor/servidor/* text eol=lf
+
+# Lo que corre en Windows
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.vbs text eol=crlf
+
+# Binarios: no se tocan
+*.ico binary
+*.png binary
