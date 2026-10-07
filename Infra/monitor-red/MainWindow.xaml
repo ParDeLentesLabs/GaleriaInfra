@@ -1,0 +1,113 @@
+<Window x:Class="MonitorRed.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Monitor de red" Width="420" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        FontFamily="Segoe UI" FontSize="12" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+        <!-- Botones del encabezado: íconos de Windows (Segoe MDL2 Assets) que se aclaran al pasar el mouse -->
+        <Style x:Key="Boton" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Foreground" Value="#64748B" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="6,5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="#F1F5F9" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Columna" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#64748B" />
+            <Setter Property="FontSize" Value="10" />
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="Raiz">
+        <!-- Sombra sin desenfoque (un efecto de sombra de verdad se recalcula en cada segundo y gasta procesador) -->
+        <Border Margin="7,8,7,6" CornerRadius="15" Background="#1F000000" />
+        <Border Margin="8,9,8,7" CornerRadius="14" Background="#33000000" />
+        <Border x:Name="Panel" Margin="8,8,8,9" CornerRadius="14" Padding="14,8,8,12"
+                Background="#F00F172A" BorderBrush="#2EFFFFFF" BorderThickness="1"
+                MouseLeftButtonDown="Panel_MouseLeftButtonDown">
+            <Border.ContextMenu>
+                <ContextMenu>
+                    <MenuItem x:Name="MenuCompacto" Header="Achicar (doble clic)" IsCheckable="True" Click="MenuCompacto_Click" />
+                    <MenuItem x:Name="MenuSiempreVisible" Header="Siempre visible" IsCheckable="True" Click="MenuSiempreVisible_Click" />
+                    <MenuItem x:Name="MenuInicio" Header="Abrir al iniciar Windows" IsCheckable="True" Click="MenuInicio_Click" />
+                    <Separator />
+                    <MenuItem Header="Ver el registro de cortes" Click="MenuRegistro_Click" />
+                    <MenuItem x:Name="MenuRegistroLol" Header="Ver el registro de LoL" Click="MenuRegistroLol_Click" />
+                    <MenuItem Header="Copiar el diagnóstico" Click="MenuCopiar_Click" />
+                    <MenuItem Header="Volver a buscar los routers" Click="MenuRedescubrir_Click" />
+                    <Separator />
+                    <MenuItem Header="Cerrar" Click="MenuCerrar_Click" />
+                </ContextMenu>
+            </Border.ContextMenu>
+
+            <StackPanel>
+                <!-- Encabezado: nombre, estado y botones -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtNombre" Text="Monitor de red" Foreground="#F1F5F9" FontSize="14" FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtSub" Grid.Column="1" Foreground="#94A3B8" FontSize="11" Margin="8,1,8,0"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Border x:Name="Pastilla" Grid.Column="2" CornerRadius="10" Padding="9,2" Background="#26475569"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtEstado" Text="Midiendo…" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="11.5" />
+                    </Border>
+                    <TextBlock x:Name="BtnAchicar" Grid.Column="3" Style="{StaticResource Boton}" Text="&#xE70E;" Margin="4,0,0,0"
+                               ToolTip="Achicar (doble clic)" MouseLeftButtonDown="BtnAchicar_MouseLeftButtonDown" />
+                    <TextBlock Grid.Column="4" Style="{StaticResource Boton}" Text="&#xE8BB;" ToolTip="Cerrar"
+                               MouseLeftButtonDown="BtnCerrar_MouseLeftButtonDown" />
+                </Grid>
+
+                <StackPanel x:Name="Cuerpo" Margin="0,6,6,0">
+                    <!-- Títulos de las columnas (los mismos anchos que las filas) -->
+                    <Grid Margin="0,0,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="124" />
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="2" Text="último minuto" Style="{StaticResource Columna}" />
+                        <TextBlock Grid.Column="3" Text="pérdida" Style="{StaticResource Columna}" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="4" Text="ms" Style="{StaticResource Columna}" HorizontalAlignment="Right" />
+                    </Grid>
+
+                    <StackPanel x:Name="Filas" />
+
+                    <!-- Dónde está el problema, en palabras (alto fijo: el gadget no salta cuando cambia el texto) -->
+                    <Border x:Name="Caja" CornerRadius="9" Padding="10,7" Margin="0,9,0,0" Background="#14475569">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtTitulo" Foreground="#F1F5F9" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="TxtVeredicto" Foreground="#CBD5E1" FontSize="11.5" Margin="0,2,0,0"
+                                       TextWrapping="Wrap" TextTrimming="WordEllipsis"
+                                       LineHeight="15" LineStackingStrategy="BlockLineHeight" Height="45" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="TxtResumen1" Foreground="#94A3B8" FontSize="10.5" Margin="2,7,2,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="TxtResumen2" Foreground="#94A3B8" FontSize="10.5" Margin="2,1,2,0" TextTrimming="CharacterEllipsis"
+                               ToolTip="Cada corte queda anotado: clic derecho → Ver el registro de cortes." />
+                    <TextBlock x:Name="TxtResumen3" Foreground="#94A3B8" FontSize="10.5" Margin="2,1,2,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

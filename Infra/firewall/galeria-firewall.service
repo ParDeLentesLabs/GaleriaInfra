@@ -1,0 +1,13 @@
+[Unit]
+Description=Firewall de Galería (SQL Server 1433 solo desde IP permitidas)
+After=docker.service network-online.target
+Wants=network-online.target
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/galeria-firewall.sh aplicar
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target docker.service

@@ -1,0 +1,11 @@
+{
+  "servidor": "qa",
+  "nombre": "QA",
+  "ip": "149.34.48.63",
+  "segundo": 0,
+  "sql": { "contenedor": "galeria-sql-qa", "variable_clave": "MSSQL_SA_PASSWORD", "base": "GaleriaQA" },
+  "dominios": ["qa.arrendandogamarra.com"],
+  "respaldos": ["/root", "/data/galeria/qa"],
+  "remotos": [],
+  "etiquetas_ip": { "38.250.161.89": "servidor de dev", "149.34.48.63": "servidor de QA" }
+}

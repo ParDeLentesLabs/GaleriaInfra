@@ -1,0 +1,15 @@
+# Puertos cerrados a internet en dev (38.250.161.89). Solo los alcanzan las IP de «permitidos» y el
+# propio servidor (nginx, las APIs). Abiertos a internet quedan 22 (SSH), 80 y 443 (nginx).
+# Reabrir uno:  galeria-firewall.sh abrir <puerto>
+1433  # SQL Server de Galería (contenedor sqlserver)
+3001  # HTTPS alterno de galeriadev.pardelentes.com (nginx); se usa el 443
+3002  # dental-frontend-dev (otro proyecto)
+3005  # guia-landing; se sirve por https://app.pardelentes.com
+3006  # frontend de Galería dev; se sirve por https://galeriadev.pardelentes.com
+3307  # MySQL de dental-mysql-dev (otro proyecto)
+5090  # galeriaapi-prod, API vieja de marzo
+5091  # API de Galería dev; se sirve por https://galeriadev.pardelentes.com/api
+8080  # healthtest-api, vieja
+8082  # galeriaauth-api, vieja
+8083  # galeriamantenimiento-api, vieja
+8084  # dental-backend-dev (otro proyecto)
