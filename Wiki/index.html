@@ -323,11 +323,36 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
           Front #159, con respaldo previo <span class="mono">GaleriaQA_20261004_1545.bak</span>): en QA las 154 fotos son
           las del repositorio y <span class="mono">/tutoriales</span> abre directo. Registro en
           <span class="mono">qa-123\README.md</span>.</dd>
-        <dt>123 · 04/10/2026 (arreglo de I-01 y release)</dt><dd>Los ingresos del mes ya dan un solo total: cada recibo cuenta en la moneda
-          en que entró a la caja (un recibo en dólares pagado en soles suma sus soles), igual en Caja, tablero, Acumulado,
-          Ventas, Ganancias, Detalle de ingresos, Por concepto y Control de cobranza. Probado con datos nuevos y en dev, y pasado
-          a QA junto con todos los arreglos que esperaban (QA ya no sirve las fotos con inquilinos reales). Informe
-          <span class="mono">qa-123\informes\2026-10-04-2.md</span>.</dd>
+        <dt>123 · 07/10/2026 (6.º QA)</dt><dd>Probado sobre develop, que es lo mismo que sirve QA desde el 05/10: el bloqueo de cuentas
+          (5 fallos, 5 minutos, otros 5 y bloqueo total con aviso al SuperAdmin, y su desbloqueo), las sesiones (salir, cierre por la
+          administración, 30 minutos sin uso con el reloj real, 12 horas), las claves solo por la administración, anular un contrato
+          (58 de 58), el Historial, los descuentos y los permisos por módulo funcionan; 0 de 2 000 respuestas con error del servidor y
+          621 pruebas en verde. Salieron 6 hallazgos nuevos (un séptimo se descartó), los más serios: el usuario protegido no está protegido (B-54) y un cobro
+          «a cuenta» se acepta sin contrato (B-56). B-53 (banderas de Ver Padrón) se arregló esa misma tarde, ver más abajo. Los servidores siguen con Ubuntu 20.04 y
+          196 (dev) y 209 (QA) actualizaciones de seguridad pendientes. Informe
+          <span class="mono">qa-123\informes\2026-10-07.md</span>, con la propuesta del trabajo de actualización (librerías, producto,
+          ayuda y pruebas).</dd>
+        <dt>123 · 07/10/2026 (arreglo de B-53: Ver Padrón y Cobranzas dicen lo mismo)</dt><dd>«Alquileres» y «Mantenimiento» de Ver Padrón ya no salen de una
+          marca guardada: se calculan desde las cuotas del contrato con la misma regla de Cobranzas (pendiente si hay cuotas con saldo,
+          cancelado si están todas pagadas; sin cuotas vale la marca guardada). Las marcas viejas se corrigen solas, como la del
+          Reg 52766 (alquiler pagado que decía Pendiente y mantenimiento con 4 cuotas por cobrar que decía Cancelado). Lo usan la
+          grilla, «buscar pendiente» de Cobranzas, la Situación Actual, el estado de cuenta por DNI y el reporte de Deudas de
+          mantenimiento. Probado sobre una copia (las cinco pantallas coinciden con Cobranzas en 43 contratos; 629 pruebas en verde;
+          flujos de cobranza, contratos, anulación, descuentos y reportes sin fallas; las pantallas de los 4 roles sin errores) y
+          publicado en develop (Api #138, desplegado en dev). Todavía no está en QA. Informe
+          <span class="mono">qa-123\informes\2026-10-07-2.md</span>.</dd>
+        <dt>369 · 09/10/2026 (8.ª)</dt><dd>Nada empeoró y no hay nada crítico: firewall activo (SSH solo con llave y a internet solo 22, 80 y 443), datos
+          sanos en dev y QA (controles igual, invariantes en 0), 629 pruebas en verde, 0 errores en los registros de las APIs y el
+          monitor de seguridad sin avisos. Lo nuevo del 05/10 (sesiones, bloqueo de cuentas, anular contrato, Historial) está limpio:
+          0 avisos de seguridad, 0 cuentas bloqueadas y 3 SuperAdmin. Pantallas (69 rutas, 4 pasadas, sobre una copia): 0 errores y
+          ningún desborde de ancho. Dev ya tiene el arreglo de B-53; QA todavía no (2 commits del back). Informe
+          <span class="mono">revision-369\informes\2026-10-09.md</span>.</dd>
+        <dt>123 arregla · 09/10/2026</dt><dd>Arreglados y probados sobre una copia, con los PR abiertos a develop y todavía sin unir: B-54 (el usuario protegido
+          podía perder su rol y sus galerías y, sin su rol, un administrador de galería le restablecía la clave; Api #140), B-56 (un cobro «a cuenta» se aceptaba
+          para una tienda que no existe, el contrato de otra tienda o uno anulado; Api #141), B-13 (las pruebas de integración arrancaban la API contra GaleriaDev;
+          Api #139) y B-22 y B-59 (una franja «Sin conexión con el servidor» y recargar con la API caída ya no saca del sistema; Front #165). Regresión de la API
+          y de las 69 pantallas sin fallas nuevas. Falta unir los PR (el control de permisos frena el clic de «Merge pull request») y el release a QA. Informe
+          <span class="mono">qa-123\informes\2026-10-09.md</span>.</dd>
       </dl>
     </section>
 
@@ -428,6 +453,10 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>05/10/2026</b> — Accesos y permisos: la lista de SuperAdmin autorizados llega a dev y QA por la variable <span class="mono">SUPERADMINS_PERMITIDOS</span> (no por appsettings.json); accesos, anulación de contratos, Historial y permisos pasados a develop (Api #132–#136 / Front #160–#163) y a QA (release Api #137 / Front #164, con respaldo previo <span class="mono">GaleriaQA_20261005_1213.bak</span>).</li>
         <li><b>06/10/2026</b> — Monitor de seguridad 1.2: los ingresos por SSH que vienen de GitHub Actions (los despliegues a dev y QA) llevan la marca «GitHub Actions» y la cifra de ingresos dice cuántos fueron de GitHub; explicado en la sección del monitor, con lo que la marca no prueba.</li>
         <li><b>07/10/2026</b> — Infra y Wiki pasan a tener repositorio propio en GitHub, <b>GaleriaInfra</b> (privado), con rama <span class="mono">develop</span> y el mismo flujo de PR; explicado en «Publicar cambios».</li>
+        <li><b>07/10/2026</b> — Revisiones: sexto QA del CODIGO 123 (con la propuesta del trabajo de actualización); sale de «Últimas» el arreglo de I-01 (sigue en su informe).</li>
+        <li><b>07/10/2026</b> — Ver Padrón: «Alquileres» y «Mantenimiento» se calculan desde las cuotas, como Cobranzas (B-53, Api #138); explicado en «Revisiones».</li>
+        <li><b>09/10/2026</b> — Revisiones: octava revisión del CODIGO 369 (nada crítico; línea base al día).</li>
+        <li><b>09/10/2026</b> — Revisiones: «CODIGO 123 arregla» del 09/10 (B-54, B-56, B-13, B-22 y B-59, con los PR sin unir).</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>
