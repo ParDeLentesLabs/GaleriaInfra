@@ -1,18 +1,30 @@
-# fail2ban de Galería — corta la fuerza bruta contra SSH.
-# Todos los ingresos legítimos son con llave (PC de desarrollo y GitHub Actions), así que no cuentan
-# como fallos: solo se banea a quien prueba contraseñas o usuarios inexistentes.
+# fail2ban de Galería (v2, 12/10/2026) — SSH y nginx. Instalado en /etc/fail2ban/jail.local (ver refuerzo.sh).
+#
+# Todos los ingresos legítimos son con llave (la PC de desarrollo y GitHub Actions): no cuentan como fallos. Solo se
+# banea a quien prueba usuarios o contraseñas, a los escáneres de vulnerabilidades y a quien insiste con errores 4xx.
 [DEFAULT]
 bantime  = 1h
 findtime = 10m
 maxretry = 5
-# Loopback y las IP conocidas de la PC de desarrollo (es dinámica: agregar la nueva si cambia).
-ignoreip = 127.0.0.1/8 ::1 181.64.28.145 190.239.145.137
 
-# «aggressive»: con el ingreso por contraseña desactivado (dev, 02/10/2026) los atacantes ya no dejan
-# «Failed password» sino cierres «[preauth]», que el modo normal no cuenta.
+# Quien reincide queda más tiempo: cada ban dura el doble que el anterior, hasta una semana. Se cuenta entre todos los
+# jails y la base de fail2ban recuerda los baneos 8 días (dbpurgeage en fail2ban.local).
+bantime.increment    = true
+bantime.maxtime      = 1w
+bantime.overalljails = true
+
+# Nunca se banean: loopback, el equipo y el otro servidor. galeria-geo sincronizar escribe esta misma lista (más lo que
+# haya en /etc/galeria-firewall/permitidos) en jail.d/20-galeria-ignoreip.local; esto es el respaldo.
+ignoreip = 127.0.0.1/8 ::1 181.64.28.145 190.239.145.137 190.233.62.96 190.236.85.44 38.250.161.89 149.34.48.63
+
+# «aggressive»: con el ingreso por contraseña desactivado los atacantes dejan cierres «[preauth]», que el modo normal no cuenta.
+# Sin contraseñas, 3 fallos en una hora ya son hostiles.
 [sshd]
-enabled = true
-mode    = aggressive
+enabled  = true
+mode     = aggressive
+maxretry = 3
+findtime = 1h
+bantime  = 6h
 
 # Quien vuelve a caer 5 veces en un día queda fuera una semana (todos los puertos).
 [recidive]
@@ -20,3 +32,34 @@ enabled  = true
 bantime  = 1w
 findtime = 1d
 maxretry = 5
+
+# nginx (access.log de todos los sitios del servidor). Los filtros están en filter.d/galeria-*.conf.
+# Rutas de escáneres (.env, wp-login, .php, .git…) y agentes de escaneo conocidos: 2 pedidos y fuera un día.
+[galeria-nginx]
+enabled  = true
+port     = http,https
+filter   = galeria-nginx
+logpath  = /var/log/nginx/access.log
+maxretry = 2
+findtime = 1h
+bantime  = 1d
+
+# Errores 400/403/404/405 fuera de /api/ en ráfaga (15 en 10 minutos): rastreadores que prueban rutas al azar.
+[galeria-4xx]
+enabled  = true
+port     = http,https
+filter   = galeria-4xx
+logpath  = /var/log/nginx/access.log
+maxretry = 15
+findtime = 10m
+bantime  = 1d
+
+# Fuerza bruta contra POST /api/auth/login (la API ya bloquea la cuenta; esto corta al origen).
+[galeria-login]
+enabled  = true
+port     = http,https
+filter   = galeria-login
+logpath  = /var/log/nginx/access.log
+maxretry = 8
+findtime = 10m
+bantime  = 1h

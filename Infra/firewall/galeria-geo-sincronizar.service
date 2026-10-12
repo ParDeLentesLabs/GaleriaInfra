@@ -1,0 +1,6 @@
+[Unit]
+Description=Galería: ignoreip de fail2ban y reglas de país al día con las IP permitidas
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/galeria-geo sincronizar

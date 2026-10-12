@@ -1,0 +1,8 @@
+[Unit]
+Description=Galería: actualiza la lista de IP de GitHub Actions (y la de Perú, si está en automático)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/galeria-geo actualizar --auto

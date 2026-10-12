@@ -7,7 +7,73 @@ puertos internos (APIs, frontends, MySQL de otro proyecto) publicados a internet
 | Servidor | Abiertos a internet | Cerrados (solo las IP permitidas y el propio servidor) | SSH |
 |---|---|---|---|
 | dev 38.250.161.89 | 22, 80, 443 | 1433 3001 3002 3005 3006 3307 5090 5091 8080 8082 8083 8084 | solo llave + fail2ban |
-| QA 149.34.48.63 | 22, 80, 443 | 1433 3001 5092 | contraseña + fail2ban |
+| QA 149.34.48.63 | 22, 80, 443 | 1433 3001 5092 | solo llave + fail2ban |
+
+## Refuerzo del 12/10/2026 (preparado; falta aplicarlo en los servidores)
+
+Pedido del usuario: «revisa los logs de ingreso o de bloqueos… debemos reforzar los baneos y accesos» y «solo usuarios de Perú pueden
+acceder a mi web y servidor, y los de GitHub». Informe con todas las cifras: `revision-369/informes/2026-10-12-ataques.md`.
+
+**Qué se midió (solo lectura, dev y QA):** el volumen de ataques es chico para el servidor (sshd 13 MB + fail2ban 20 MB de RAM; sin una
+sola matanza por falta de memoria en 30 días); lo que ocupa la RAM es el SQL Server (673 MB en dev, 935 MB en QA de 1 939 MB). Pero el
+100 % de los intentos fallidos de SSH de 24 h (285 en dev, 744 en QA) y el 98 % de los pedidos web de 14 días vienen de fuera de Perú, y
+nadie legítimo se quedaría afuera: **todos los ingresos SSH aceptados** (dev 860, QA 537) son de Perú, de GitHub Actions o (en QA)
+del otro servidor.
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Restricción por país | `galeria_geo.py` (se instala como `/usr/local/sbin/galeria-geo`) + `galeria-geo*.service/.timer/.path` | A 22, 80 y 443 solo entran Perú, `permitidos`, `geo/excepciones` y, solo al 22, las máquinas de GitHub Actions. Son dos cadenas de iptables (`GALERIA-GEO-SSH` y `-WEB`) cargadas de una vez con `iptables-restore` (no hay ipset ni nftables). Lo descartado se anota con el prefijo `GALERIA-BLOQUEO P=<puerto>` (1 vez por hora por IP), que el monitor ya cuenta. |
+| fail2ban v2 | `jail.local`, `fail2ban/fail2ban.local`, `fail2ban/filter.d/galeria-{nginx,4xx,login}.conf` | SSH: 3 fallos en 1 h → 6 h, y cada reincidencia duplica el ban (máximo 1 semana; `dbpurgeage` 8 días para que la base se acuerde). nginx: escáneres de rutas y agentes conocidos (2 pedidos → 1 día), ráfagas de 4xx fuera de `/api/` (15 en 10 min), fuerza bruta a `POST /api/auth/login`. Probado contra los `access.log` reales: 0 coincidencias con IP del equipo. |
+| nginx | `nginx/galeria-endurecer.conf`, `nginx/galeria-cerrado.conf.plantilla` | `server_tokens off`, cortar conexiones que no avanzan (10 s), topes holgados por IP (200 conexiones, 40 pedidos/s), y un servidor por omisión que corta (444) lo que llega a la IP sin nombre de sitio (hoy dev abre `app.pardelentes.com` y QA muestra la portada de la app o la página de bienvenida de nginx). |
+| sshd | bloque en `refuerzo.sh` | `LoginGraceTime 20`, `MaxStartups 10:30:40`, `ClientAliveInterval 120`, sin X11. Menos procesos `sshd` pendientes ante una ráfaga. |
+| Registros | `refuerzo.sh logs` / `vaciar-logs` | `logrotate` para `/var/lib/docker/containers/*/*-json.log` (50 MB, 3 copias, sin reiniciar nada) y vaciar los dos de más de 500 MB (el SQL de dev tiene 2,78 GB y el de QA 1,07 GB, casi todo logins fallidos de antes del firewall del 02/10). |
+| Instalador | `refuerzo.sh` (en el servidor) y `aplicar-refuerzo.ps1` (desde la PC) | Un paso a la vez, con respaldo previo en `/root/refuerzo-AAAA-MM-DD/`, prueba de configuración (`fail2ban-client -t`, `sshd -t`, `nginx -t`) y, en los pasos que pueden dejar a alguien afuera, **reversa automática de 10 minutos**. |
+
+### Cómo aplicarlo (desde la raíz del proyecto, PowerShell; primero QA, después dev)
+
+```powershell
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso estado      # lo que hay hoy (solo lectura)
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso fail2ban
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso sshd         # prueba una conexión nueva y recién entonces confirma
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso nginx        # prueba los sitios y recién entonces confirma
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso logs
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso geo          # instala galeria-geo y toma la lista de GitHub del monitor; todavía NO bloquea
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso geo-observar # solo anota lo que bloquearía (GALERIA-OBSERVA)
+.\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso geo-aplicar  # bloquea; prueba y confirma, o a los 10 minutos se quita sola
+```
+(`-Servidor qa,dev` para los dos a la vez). Cada paso se deshace con `refuerzo.sh deshacer <paso>`; la restricción por país, con
+`galeria-geo quitar --definitivo`.
+
+### Restricción por país: cómo funciona y qué hay que saber
+
+- **La lista de Perú** sale de LACNIC (`delegated-lacnic-latest`, el registro oficial de las direcciones de América Latina):
+  `python -I Infra/firewall/galeria_geo.py peru-desde-lacnic <archivo> --salida Infra/firewall/geo/peru-ipv4.txt` la convierte en bloques CIDR y
+  `aplicar-refuerzo.ps1 -Paso geo` la lleva a los servidores. Hay que refrescarla de vez en cuando (las asignaciones nuevas son pocas): con
+  `galeria-geo actualizar --peru`, o sola cada mes si se crea `/etc/galeria-firewall/geo/peru-automatico`. `galeria-geo estado` avisa si tiene más de 120 días.
+- **La lista de GitHub** la baja `galeria-geo` cada noche de `api.github.com/meta` (clave `actions`), igual que el monitor; la primera vez se
+  toma del archivo que ya baja el monitor (`/var/lib/galeria-monitor/github-actions.json`), sin ir a la red. Si GitHub no responde se queda la lista anterior.
+- **Qué pasa con las IP del equipo:** todo lo de `/etc/galeria-firewall/permitidos` (lo agrega `permitir-mi-ip.ps1`) y de `geo/excepciones`
+  (los dos servidores y las IP del equipo) entra siempre y fail2ban nunca lo banea (`galeria-geo sincronizar` escribe esa lista en
+  `jail.d/20-galeria-ignoreip.local` y se dispara sola cuando esos archivos cambian).
+- **El filtro solo mira conexiones NUEVAS** (`conntrack NEW`): las sesiones abiertas (SSH, el túnel de SQL) no se cortan al aplicarlo.
+  Antes de aplicar con una sesión abierta, `galeria-geo` comprueba que la IP desde la que se está conectado pasaría el filtro y, si no, se niega.
+- **Let's Encrypt** valida cada dominio desde varios países por el puerto 80. certbot corre `renewal-hooks/pre/galeria-geo-abrir` y
+  `post/galeria-geo-cerrar`: el 80 se abre a todos mientras renueva (se cierra solo a los 5 minutos). Los certificados vencen entre el 17/11 y el 14/12/2026
+  (la renovación empieza 30 días antes): comprobar con `certbot renew --dry-run` después de aplicar.
+- **«Solo GitHub» no es solo tu GitHub:** la lista `actions` son 3 758 bloques de Azure donde corren los workflows de TODOS los usuarios de GitHub.
+  En los registros, 64 IP de esas máquinas en dev (62 en QA) probaron usuarios por SSH sin ningún ingreso aceptado (3 369 y 2 200 líneas): son escáneres que
+  usan runners gratis. Los despliegues legítimos (55 IP en dev, 27 en QA) no dejan ni una línea de fallo, así que fail2ban sigue baneando a los escáneres
+  y no toca a los despliegues. La salida limpia, más adelante, es que el despliegue no necesite SSH entrante (runner propio en el servidor o túnel).
+- **Quién se queda afuera:** quien entre desde fuera de Perú (viaje, VPN, iCloud Private Relay, Starlink con IP de EE. UU.). Si es el equipo, hay que
+  agregar su IP desde una PC que sí entra (`galeria-firewall.sh permitir <ip>`) o desde la consola web del proveedor (Elastika), que no pasa por la red del servidor.
+- **IPv6:** ninguno de los dos servidores tiene dirección IPv6 pública, así que no hay nada que filtrar ahí. Si algún día la tuvieran, `galeria-geo` no la cubre.
+
+### Lo que NO es parte de este refuerzo pero conviene (registrado en `revision-369`)
+
+- **Parches (S-04):** 196 de seguridad pendientes en dev y 209 en QA (OpenSSH 8.2p1-4 → `…4ubuntu0.13`, OpenSSL 1.1.1f → `…2.24`, sudo, glibc, systemd, curl, kernel
+  5.4.0-29 → 5.4.0-216). Ubuntu Pro (esm-infra, esm-apps y livepatch) está activo, pero `unattended-upgrades` no está configurado (no existe `20auto-upgrades`). Pide una
+  ventana (reinicio) y un respaldo antes.
+- **RAM (S-27):** `max server memory` del SQL Server está sin tope (2147483647) en dev y QA; QA no tiene swap y compila la imagen de la API en el propio servidor en cada release.
 
 ## Puertos cerrados (v2)
 
@@ -109,8 +175,10 @@ intento con contraseña recibe `Permission denied (publickey)`.
 
 ### fail2ban (dev y QA)
 
-- `jail.local` (copia en esta carpeta, instalado en `/etc/fail2ban/jail.local`): 5 fallos en 10 minutos
-  → 1 hora fuera; quien reincide 5 veces en un día → una semana fuera de todos los puertos.
+- `jail.local` (copia en esta carpeta, instalado en `/etc/fail2ban/jail.local`): hasta el 12/10/2026, 5 fallos en 10 minutos
+  → 1 hora fuera; quien reincide 5 veces en un día → una semana fuera de todos los puertos. **La copia de esta carpeta ya es
+  la v2** (ver «Refuerzo del 12/10/2026»): 3 fallos en 1 h → 6 h, cada reincidencia duplica el ban hasta 1 semana, y 3 jails nuevos
+  para nginx. Los servidores corren la v1 hasta que se aplique el refuerzo.
 - Modo `aggressive`: sin contraseña los atacantes dejan cierres `[preauth]`, que el modo normal no cuenta.
 - `ignoreip` incluye las IP conocidas de la PC de desarrollo (181.64.28.145 y 190.239.145.137); si cambia,
   agregar la nueva para que un error propio no la banee.

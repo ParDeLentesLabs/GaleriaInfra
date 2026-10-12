@@ -1,0 +1,10 @@
+[Unit]
+Description=Galería: lista de IP de GitHub Actions al día (una vez por noche)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

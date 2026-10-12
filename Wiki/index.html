@@ -209,6 +209,16 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
       <p class="nota">El 02/10/2026 se apagaron (sin borrar) los contenedores viejos de dev: <span class="mono">galeriaapi-prod</span>,
         <span class="mono">galeriaauth-api</span>, <span class="mono">galeriamantenimiento-api</span> y <span class="mono">healthtest-api</span>.
         Para volver a prender uno: <span class="mono">docker start &lt;nombre&gt;</span>.</p>
+      <h3>Refuerzo de accesos (12/10/2026): preparado, falta aplicarlo</h3>
+      <p>La revisión de los registros mostró que el 100 % de los intentos de SSH y el 98 % de los pedidos web vienen de fuera de Perú, y que la
+        RAM la ocupa el SQL Server, no los ataques. Quedó listo (sin aplicar): fail2ban con baneos que se duplican y jails para nginx, nginx que
+        corta lo que llega a la IP sin nombre de sitio, sshd con menos tiempo de gracia y <b>solo Perú y GitHub</b> para SSH, 80 y 443. Se aplica un paso
+        a la vez, primero QA; los pasos que pueden dejar a alguien afuera llevan una reversa automática de 10 minutos:</p>
+      <div class="comando"><pre>powershell -ExecutionPolicy Bypass -File D:\1_CODE\1_ProyectoGaleia\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso estado</pre><button type="button" data-copiar>Copiar</button></div>
+      <p class="nota">Pasos: <span class="mono">fail2ban</span>, <span class="mono">sshd</span>, <span class="mono">nginx</span>, <span class="mono">logs</span>,
+        <span class="mono">geo</span>, <span class="mono">geo-observar</span> y <span class="mono">geo-aplicar</span>. La lista de IP de Perú sale de LACNIC (hay que descargarla una vez).
+        Quien entre desde fuera de Perú quedará afuera: su IP se agrega desde una PC que sí entra (<span class="mono">galeria-firewall.sh permitir &lt;ip&gt;</span>)
+        o desde la consola web de Elastika. Detalles: <span class="mono">Infra\firewall\LEEME.md</span>; cifras: <span class="mono">revision-369\informes\2026-10-12-ataques.md</span>.</p>
     </section>
 
     <section id="monitor">
@@ -457,6 +467,7 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>07/10/2026</b> — Ver Padrón: «Alquileres» y «Mantenimiento» se calculan desde las cuotas, como Cobranzas (B-53, Api #138); explicado en «Revisiones».</li>
         <li><b>09/10/2026</b> — Revisiones: octava revisión del CODIGO 369 (nada crítico; línea base al día).</li>
         <li><b>09/10/2026</b> — Revisiones: «CODIGO 123 arregla» del 09/10 (B-54, B-56, B-13, B-22 y B-59, con los PR sin unir).</li>
+        <li><b>12/10/2026</b> — Servidores: refuerzo de accesos preparado (fail2ban v2, nginx, sshd y restricción por país a Perú + GitHub), con el paso a paso para aplicarlo; todavía sin aplicar.</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>

@@ -1,0 +1,5 @@
+# Instalado en /etc/fail2ban/fail2ban.local (12/10/2026).
+# La base de fail2ban olvidaba los baneos al día (86400 s): el ban que duplica su duración con cada reincidencia
+# (bantime.increment) no tenía de qué acordarse. Se guardan 8 días, algo más que el ban máximo de una semana.
+[Definition]
+dbpurgeage = 8d

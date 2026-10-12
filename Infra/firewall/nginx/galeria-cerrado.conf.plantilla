@@ -1,0 +1,20 @@
+# Servidor por omisión (12/10/2026): lo que llega a la IP del servidor sin nombre de sitio (escáneres que prueban IP
+# al azar) se corta sin responder (444) en vez de mostrar la portada de alguna aplicación. refuerzo.sh genera
+# /etc/nginx/conf.d/01-galeria-cerrado.conf a partir de esta plantilla (las líneas IPv6 solo si el servidor ya escuchaba ahí).
+# El certificado es autofirmado y solo existe para poder cerrar la conexión TLS: nadie lo ve.
+server {
+    listen 80 default_server;
+@IPV6_80@
+    server_name _;
+    return 444;
+}
+
+server {
+    listen 443 ssl default_server;
+@IPV6_443@
+    server_name _;
+    ssl_certificate     /etc/nginx/galeria-cerrado.crt;
+    ssl_certificate_key /etc/nginx/galeria-cerrado.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    return 444;
+}
