@@ -17,6 +17,7 @@ set -u
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RESPALDO=/root/refuerzo-$(date +%F)
 GEO=/etc/galeria-firewall/geo
+SITIOS_GALERIA="galeriadev.pardelentes.com qa.arrendandogamarra.com"   # los que llevan «solo se escribe en /api/» y el corte de rutas de escáneres
 
 msg()    { printf '%s\n' "$*"; }
 fallar() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -92,6 +93,8 @@ MaxStartups 10:30:40
 ClientAliveInterval 120
 ClientAliveCountMax 3
 X11Forwarding no
+# Solo llave: aunque alguien volviera a activar la contraseña, sshd no la aceptaría.
+AuthenticationMethods publickey
 # <<< galeria-refuerzo
 EOF
   if grep -q '^Include ' "$cfg"; then
@@ -110,7 +113,7 @@ EOF
     /bin/bash -c "cp -a '$RESPALDO/sshd_config.antes-sshd' /etc/ssh/sshd_config && systemctl reload ssh" || fallar "no se pudo programar la reversa: no se recarga sshd"
   systemctl reload ssh
   msg "sshd recargado (las sesiones abiertas siguen). Efectivo ahora:"
-  sshd -T | grep -E '^(logingracetime|maxstartups|clientaliveinterval|clientalivecountmax|x11forwarding|maxauthtries|passwordauthentication|permitrootlogin) ' | sed 's/^/   /'
+  sshd -T | grep -E '^(logingracetime|maxstartups|clientaliveinterval|clientalivecountmax|x11forwarding|maxauthtries|passwordauthentication|permitrootlogin|authenticationmethods) ' | sed 's/^/   /'
   msg "REVERSA en 10 minutos. Pruebe una conexión NUEVA (ssh root@este-servidor true) y luego:  refuerzo.sh confirmar sshd"
 }
 deshacer_sshd() {
@@ -132,16 +135,34 @@ paso_nginx() {
   ss -tlnH 2>/dev/null | awk '{print $4}' | grep -qx '\[::\]:80'  && v6_80='    listen [::]:80 default_server;'
   ss -tlnH 2>/dev/null | awk '{print $4}' | grep -qx '\[::\]:443' && v6_443='    listen [::]:443 ssl default_server;'
   sed -e "s|@IPV6_80@|$v6_80|" -e "s|@IPV6_443@|$v6_443|" "$AQUI/nginx/galeria-cerrado.conf.plantilla" > /etc/nginx/conf.d/01-galeria-cerrado.conf
+  # Sitios de Galería: solo se escribe en /api/ y las rutas de escáneres se cortan (el include va dentro de cada server del sitio).
+  install -m 644 "$AQUI/nginx/galeria-bloqueos.conf" /etc/nginx/snippets/galeria-bloqueos.conf
+  local sitio ruta
+  for sitio in $SITIOS_GALERIA; do
+    ruta=$(readlink -f "/etc/nginx/sites-enabled/$sitio" 2>/dev/null)
+    { [ -n "$ruta" ] && [ -f "$ruta" ]; } || continue
+    # El comodín (*) hace que un servidor sin el archivo (p. ej. si se reinstala el monitor sin el refuerzo) no falle en «nginx -t».
+    if ! grep -q 'snippets/galeria-bloqueos' "$ruta"; then
+      [ -f "$RESPALDO/sitio-$sitio.antes" ] || cp -a "$ruta" "$RESPALDO/sitio-$sitio.antes"
+      sed -i -E "s|^([[:space:]]*)server_name[[:space:]]+${sitio//./\\.};|&\n\1include snippets/galeria-bloqueos*.conf;|" "$ruta"
+    fi
+    msg "sitio $sitio: «include snippets/galeria-bloqueos*.conf» en $(grep -c 'snippets/galeria-bloqueos' "$ruta") bloques server"
+  done
   rm -f "$RESPALDO/nginx-default-quitado"
   if [ -L /etc/nginx/sites-enabled/default ]; then
     readlink /etc/nginx/sites-enabled/default > "$RESPALDO/nginx-default-quitado"
     rm /etc/nginx/sites-enabled/default
     msg "se quitó el sitio «default» (página de bienvenida de nginx) de sites-enabled; el original sigue en sites-available"
   fi
-  cat > "$RESPALDO/revertir-nginx.sh" <<EOF
+  cat > "$RESPALDO/revertir-nginx.sh" <<'EOF'
 #!/bin/bash
-rm -f /etc/nginx/conf.d/00-galeria-endurecer.conf /etc/nginx/conf.d/01-galeria-cerrado.conf
-[ -f '$RESPALDO/nginx-default-quitado' ] && ln -sf "\$(cat '$RESPALDO/nginx-default-quitado')" /etc/nginx/sites-enabled/default
+RESP="$(dirname "$0")"
+rm -f /etc/nginx/conf.d/00-galeria-endurecer.conf /etc/nginx/conf.d/01-galeria-cerrado.conf /etc/nginx/snippets/galeria-bloqueos.conf
+for sitio in galeriadev.pardelentes.com qa.arrendandogamarra.com; do
+  ruta=$(readlink -f "/etc/nginx/sites-enabled/$sitio" 2>/dev/null)
+  [ -n "$ruta" ] && [ -f "$ruta" ] && sed -i '/include snippets\/galeria-bloqueos/d' "$ruta"
+done
+[ -f "$RESP/nginx-default-quitado" ] && ln -sf "$(cat "$RESP/nginx-default-quitado")" /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 EOF
   chmod 700 "$RESPALDO/revertir-nginx.sh"
@@ -158,6 +179,14 @@ EOF
     printf '   %-40s https=%s http=%s\n' "$host" "$(curl -sk -o /dev/null -m 8 -w '%{http_code}' --resolve $host:443:127.0.0.1 https://$host/)" "$(curl -s -o /dev/null -m 8 -w '%{http_code}' --resolve $host:80:127.0.0.1 http://$host/)"
   done
   printf '   %-40s https=%s http=%s   (000 = conexión cortada, es lo esperado)\n' "por IP, sin nombre de sitio" "$(curl -sk -o /dev/null -m 8 -w '%{http_code}' https://127.0.0.1/)" "$(curl -s -o /dev/null -m 8 -w '%{http_code}' http://127.0.0.1/)"
+  for sitio in $SITIOS_GALERIA; do
+    grep -q "server_name .*$sitio" /etc/nginx/sites-enabled/* 2>/dev/null || continue
+    c() { curl -sk -o /dev/null -m 8 -w '%{http_code}' --resolve "$sitio:443:127.0.0.1" "$@"; }
+    msg "   $sitio (000 = cortado sin respuesta):"
+    printf '      GET /=%s · GET /api/auth/verify=%s · GET /.env=%s · GET /wp-login.php=%s · GET /x.php=%s · POST /=%s · POST /api/auth/login vacío=%s\n' \
+      "$(c https://$sitio/)" "$(c https://$sitio/api/auth/verify)" "$(c https://$sitio/.env)" "$(c https://$sitio/wp-login.php)" "$(c https://$sitio/x.php)" \
+      "$(c -X POST -d '{}' https://$sitio/)" "$(c -X POST -H 'Content-Type: application/json' -d '{}' https://$sitio/api/auth/login)"
+  done
   msg "REVERSA en 10 minutos. Pruebe los sitios desde el navegador y luego:  refuerzo.sh confirmar nginx"
 }
 deshacer_nginx() {
@@ -261,7 +290,7 @@ paso_estado() {
   msg "-- sshd efectivo: $(sshd -T 2>/dev/null | grep -E '^(logingracetime|maxstartups|clientaliveinterval|x11forwarding) ' | tr '\n' ';')"
   msg "-- nginx: endurecer=$([ -f /etc/nginx/conf.d/00-galeria-endurecer.conf ] && echo sí || echo no) · cerrado=$([ -f /etc/nginx/conf.d/01-galeria-cerrado.conf ] && echo sí || echo no) · server_tokens: $(nginx -T 2>/dev/null | grep -c '^\s*server_tokens off')"
   msg "-- logrotate de Docker: $([ -f /etc/logrotate.d/galeria-docker ] && echo instalado || echo no)"
-  msg "-- reversas pendientes: $(systemctl list-timers --no-pager 2>/dev/null | grep -E 'galeria-(refuerzo|geo)' | awk '{print $NF}' | tr '\n' ' ')"
+  msg "-- reversas pendientes: $(systemctl list-timers --no-pager 2>/dev/null | grep -E 'galeria-(refuerzo-[a-z]+-revertir|geo-reversa|geo-acme)' | awk '{print $NF}' | tr '\n' ' ')(ninguna si está vacío)"
   if [ -x /usr/local/sbin/galeria-geo ]; then /usr/local/sbin/galeria-geo estado; else msg "-- galeria-geo: no instalado"; fi
 }
 
