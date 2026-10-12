@@ -349,19 +349,19 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
           grilla, «buscar pendiente» de Cobranzas, la Situación Actual, el estado de cuenta por DNI y el reporte de Deudas de
           mantenimiento. Probado sobre una copia (las cinco pantallas coinciden con Cobranzas en 43 contratos; 629 pruebas en verde;
           flujos de cobranza, contratos, anulación, descuentos y reportes sin fallas; las pantallas de los 4 roles sin errores) y
-          publicado en develop (Api #138, desplegado en dev). Todavía no está en QA. Informe
+          publicado en develop (Api #138, desplegado en dev) y en QA el 12/10/2026 (release Api #142). Informe
           <span class="mono">qa-123\informes\2026-10-07-2.md</span>.</dd>
         <dt>369 · 09/10/2026 (8.ª)</dt><dd>Nada empeoró y no hay nada crítico: firewall activo (SSH solo con llave y a internet solo 22, 80 y 443), datos
           sanos en dev y QA (controles igual, invariantes en 0), 629 pruebas en verde, 0 errores en los registros de las APIs y el
           monitor de seguridad sin avisos. Lo nuevo del 05/10 (sesiones, bloqueo de cuentas, anular contrato, Historial) está limpio:
           0 avisos de seguridad, 0 cuentas bloqueadas y 3 SuperAdmin. Pantallas (69 rutas, 4 pasadas, sobre una copia): 0 errores y
-          ningún desborde de ancho. Dev ya tiene el arreglo de B-53; QA todavía no (2 commits del back). Informe
+          ningún desborde de ancho. Dev ya tiene el arreglo de B-53; QA todavía no (2 commits del back; lo recibió el 12/10). Informe
           <span class="mono">revision-369\informes\2026-10-09.md</span>.</dd>
-        <dt>123 arregla · 09/10/2026</dt><dd>Arreglados y probados sobre una copia, con los PR abiertos a develop y todavía sin unir: B-54 (el usuario protegido
+        <dt>123 arregla · 09/10/2026</dt><dd>Arreglados, probados sobre una copia y publicados el 12/10/2026 en develop (Api #139 a #141, Front #165) y en QA (release Api #142, Front #166): B-54 (el usuario protegido
           podía perder su rol y sus galerías y, sin su rol, un administrador de galería le restablecía la clave; Api #140), B-56 (un cobro «a cuenta» se aceptaba
           para una tienda que no existe, el contrato de otra tienda o uno anulado; Api #141), B-13 (las pruebas de integración arrancaban la API contra GaleriaDev;
           Api #139) y B-22 y B-59 (una franja «Sin conexión con el servidor» y recargar con la API caída ya no saca del sistema; Front #165). Regresión de la API
-          y de las 69 pantallas sin fallas nuevas. Falta unir los PR (el control de permisos frena el clic de «Merge pull request») y el release a QA. Informe
+          y de las 69 pantallas sin fallas nuevas. Ya están en dev y en QA (sin migraciones de SQL). Informe
           <span class="mono">qa-123\informes\2026-10-09.md</span>.</dd>
       </dl>
     </section>
@@ -468,6 +468,7 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>09/10/2026</b> — Revisiones: octava revisión del CODIGO 369 (nada crítico; línea base al día).</li>
         <li><b>09/10/2026</b> — Revisiones: «CODIGO 123 arregla» del 09/10 (B-54, B-56, B-13, B-22 y B-59, con los PR sin unir).</li>
         <li><b>12/10/2026</b> — Servidores: refuerzo de accesos preparado (fail2ban v2, nginx, sshd y restricción por país a Perú + GitHub), con el paso a paso para aplicarlo; todavía sin aplicar.</li>
+        <li><b>12/10/2026</b> — Revisiones: los arreglos del 09/10 (B-54, B-56, B-13, B-22, B-59) y el de B-53 ya están en develop y en QA (Api #139 a #142, Front #165 y #166).</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>
