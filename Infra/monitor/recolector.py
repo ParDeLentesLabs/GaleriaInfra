@@ -341,6 +341,14 @@ def leer_fail2ban(con):
     return cambios
 
 
+def jails_activos():
+    """Los jails que corren ahora (sshd, recidive y, desde el refuerzo del 12/10/2026, galeria-nginx, galeria-4xx y galeria-login)."""
+    _, salida, _ = cmd(['fail2ban-client', 'status'], timeout=15)
+    m = re.search(r'Jail list:\s*(.*)', salida)
+    jails = [j.strip() for j in m.group(1).split(',') if j.strip()] if m else []
+    return jails or ['sshd', 'recidive']
+
+
 def baneadas_ahora(con, cambios):
     """IP baneadas ahora. fail2ban-client es lento (levanta un Python): se pregunta solo si en el registro hubo
     baneos o desbaneos, o cada 10 minutos por las dudas."""
@@ -348,7 +356,7 @@ def baneadas_ahora(con, cambios):
     if guardado and not cambios and AHORA - guardado.get('ts', 0) < 600:
         return guardado.get('ips') or {}
     actuales, respondio = {}, False
-    for jail in ('sshd', 'recidive'):
+    for jail in jails_activos():
         codigo, salida, _ = cmd(['fail2ban-client', 'status', jail], timeout=15)
         m = re.search(r'Banned IP list:\s*(.*)', salida)
         if m:

@@ -1,0 +1,10 @@
+[Unit]
+Description=Galería: vigila las IP permitidas y las excepciones del filtro por país
+
+[Path]
+PathModified=/etc/galeria-firewall/permitidos
+PathModified=/etc/galeria-firewall/geo/excepciones
+Unit=galeria-geo-sincronizar.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Galería: restricción por país (Perú + GitHub); se vuelve a cargar al arrancar solo si fue confirmada
+After=galeria-firewall.service docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/galeria-geo arranque
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
