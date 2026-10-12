@@ -2,6 +2,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name galeriadev.pardelentes.com;
+    include snippets/galeria-bloqueos*.conf;
 
     # El monitor de seguridad solo por HTTPS.
     location = /monitor { return 301 https://$host/monitor/; }
@@ -24,6 +25,7 @@ server {
     listen [::]:443 ssl;
     listen 443 ssl;
     server_name galeriadev.pardelentes.com;
+    include snippets/galeria-bloqueos*.conf;
 
     ssl_certificate /etc/letsencrypt/live/galeriadev.pardelentes.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/galeriadev.pardelentes.com/privkey.pem;
@@ -52,6 +54,7 @@ server {
     listen [::]:3001 ssl;
     listen 3001 ssl;
     server_name galeriadev.pardelentes.com;
+    include snippets/galeria-bloqueos*.conf;
 
     ssl_certificate /etc/letsencrypt/live/galeriadev.pardelentes.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/galeriadev.pardelentes.com/privkey.pem;

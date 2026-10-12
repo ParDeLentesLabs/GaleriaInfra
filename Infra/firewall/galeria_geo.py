@@ -125,7 +125,7 @@ def verificar_lista(nombre, redes, minimo, maximo, prefijo_minimo=8):
 def escribir_lista(ruta, redes, cabecera):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(ruta), prefix='.nueva-')
-    with os.fdopen(fd, 'w') as f:
+    with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
         f.write(''.join('# %s\n' % l for l in cabecera))
         f.write(''.join('%s\n' % r for r in redes))
     os.chmod(tmp, 0o644)
@@ -136,7 +136,7 @@ def escribir_lista(ruta, redes, cabecera):
 
 def leer(ruta):
     try:
-        with open(ruta) as f:
+        with open(ruta, encoding='utf-8', errors='replace') as f:
             return f.read()
     except OSError:
         return ''
@@ -379,7 +379,7 @@ def cmd_actualizar(a):
     cambios = []
     try:
         if a.local:
-            redes = redes_de_monitor(open(MONITOR_GITHUB).read())
+            redes = redes_de_monitor(open(MONITOR_GITHUB, encoding='utf-8').read())
             origen = 'el archivo del monitor de seguridad (%s)' % MONITOR_GITHUB
         else:
             redes = redes_de_github(descargar(GITHUB_META, 8 * 1048576))
@@ -421,7 +421,7 @@ def recargar():
 
 
 def cmd_peru_desde_lacnic(a):
-    redes = redes_de_lacnic(open(a.archivo, errors='replace').read())
+    redes = redes_de_lacnic(open(a.archivo, encoding='utf-8', errors='replace').read())
     problemas = verificar_lista('Perú', redes, MIN_PE, MAX_PE, 10)
     if problemas:
         raise SystemExit('No se escribe: ' + '; '.join(problemas))

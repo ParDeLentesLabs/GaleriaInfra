@@ -9,7 +9,7 @@ puertos internos (APIs, frontends, MySQL de otro proyecto) publicados a internet
 | dev 38.250.161.89 | 22, 80, 443 | 1433 3001 3002 3005 3006 3307 5090 5091 8080 8082 8083 8084 | solo llave + fail2ban |
 | QA 149.34.48.63 | 22, 80, 443 | 1433 3001 5092 | solo llave + fail2ban |
 
-## Refuerzo del 12/10/2026 (preparado; falta aplicarlo en los servidores)
+## Refuerzo del 12/10/2026 (aplicado en dev el 12/10/2026; QA pendiente)
 
 Pedido del usuario: «revisa los logs de ingreso o de bloqueos… debemos reforzar los baneos y accesos» y «solo usuarios de Perú pueden
 acceder a mi web y servidor, y los de GitHub». Informe con todas las cifras: `revision-369/informes/2026-10-12-ataques.md`.
@@ -20,12 +20,21 @@ sola matanza por falta de memoria en 30 días); lo que ocupa la RAM es el SQL Se
 nadie legítimo se quedaría afuera: **todos los ingresos SSH aceptados** (dev 860, QA 537) son de Perú, de GitHub Actions o (en QA)
 del otro servidor.
 
+**Aplicado en dev (12/10/2026, con el permiso escrito del usuario; todo con respaldo en `/root/refuerzo-2026-10-12/` y reversa de 10 minutos donde podía dejar a alguien afuera):**
+fail2ban v2 con sus 3 jails de nginx; `logrotate` de Docker y vaciado del registro del SQL (2,8 GB menos: disco de 55 % a 47 %); sshd con `LoginGraceTime 20`,
+`MaxStartups 10:30:40` y `AuthenticationMethods publickey`; nginx endurecido; y la restricción por país **en observación 12 minutos** (85 conexiones de fuera
+anotadas, ninguna legítima) y después **aplicada y confirmada** (permanente, se vuelve a cargar al arrancar). Pruebas de después, desde la PC y por los nombres públicos:
+SSH con conexión nueva entra; `galeriadev`, `dev`, `app` y `gastos` contestan igual que antes (`hl` sigue en 502 como antes); `/.env`, `/wp-login.php`, `/x.php`,
+`POST /` y `PUT /x` quedan cortados sin respuesta; `POST /api/auth/login` llega a la API (400 con cuerpo vacío); la IP del servidor sin nombre de sitio ya no abre
+ninguna aplicación; `certbot renew --dry-run` con el filtro activo renueva los 6 certificados (los hooks abren el 80 solo mientras renueva y no queda nada suelto).
+Los 61 orígenes distintos con ingreso SSH aceptado en `auth.log` (la PC, el otro servidor y las máquinas de GitHub) entran por el filtro: 0 quedarían afuera.
+
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | Restricción por país | `galeria_geo.py` (se instala como `/usr/local/sbin/galeria-geo`) + `galeria-geo*.service/.timer/.path` | A 22, 80 y 443 solo entran Perú, `permitidos`, `geo/excepciones` y, solo al 22, las máquinas de GitHub Actions. Son dos cadenas de iptables (`GALERIA-GEO-SSH` y `-WEB`) cargadas de una vez con `iptables-restore` (no hay ipset ni nftables). Lo descartado se anota con el prefijo `GALERIA-BLOQUEO P=<puerto>` (1 vez por hora por IP), que el monitor ya cuenta. |
 | fail2ban v2 | `jail.local`, `fail2ban/fail2ban.local`, `fail2ban/filter.d/galeria-{nginx,4xx,login}.conf` | SSH: 3 fallos en 1 h → 6 h, y cada reincidencia duplica el ban (máximo 1 semana; `dbpurgeage` 8 días para que la base se acuerde). nginx: escáneres de rutas y agentes conocidos (2 pedidos → 1 día), ráfagas de 4xx fuera de `/api/` (15 en 10 min), fuerza bruta a `POST /api/auth/login`. Probado contra los `access.log` reales: 0 coincidencias con IP del equipo. |
-| nginx | `nginx/galeria-endurecer.conf`, `nginx/galeria-cerrado.conf.plantilla` | `server_tokens off`, cortar conexiones que no avanzan (10 s), topes holgados por IP (200 conexiones, 40 pedidos/s), y un servidor por omisión que corta (444) lo que llega a la IP sin nombre de sitio (hoy dev abre `app.pardelentes.com` y QA muestra la portada de la app o la página de bienvenida de nginx). |
-| sshd | bloque en `refuerzo.sh` | `LoginGraceTime 20`, `MaxStartups 10:30:40`, `ClientAliveInterval 120`, sin X11. Menos procesos `sshd` pendientes ante una ráfaga. |
+| nginx | `nginx/galeria-endurecer.conf`, `nginx/galeria-cerrado.conf.plantilla`, `nginx/galeria-bloqueos.conf` | `server_tokens off`, cortar conexiones que no avanzan (10 s), topes holgados por IP (200 conexiones, 40 pedidos/s), y un servidor por omisión que corta (444) lo que llega a la IP sin nombre de sitio (antes dev abría `app.pardelentes.com` y QA la portada de la app o la página de bienvenida de nginx). En los sitios de Galería (`include snippets/galeria-bloqueos*.conf` dentro de cada `server`): **solo se escribe en `/api/`** (POST, PUT, PATCH, DELETE y métodos raros fuera de `/api/` se cortan) y las rutas de escáneres (archivos ocultos, `.php`, `wp-*`, `phpmyadmin`, `actuator`…) se cortan en vez de contestar 200 con la portada de la app. |
+| sshd | bloque en `refuerzo.sh` | `LoginGraceTime 20`, `MaxStartups 10:30:40`, `ClientAliveInterval 120`, sin X11 y `AuthenticationMethods publickey` (solo llave aunque alguien reactivara la contraseña). Menos procesos `sshd` pendientes ante una ráfaga. |
 | Registros | `refuerzo.sh logs` / `vaciar-logs` | `logrotate` para `/var/lib/docker/containers/*/*-json.log` (50 MB, 3 copias, sin reiniciar nada) y vaciar los dos de más de 500 MB (el SQL de dev tiene 2,78 GB y el de QA 1,07 GB, casi todo logins fallidos de antes del firewall del 02/10). |
 | Instalador | `refuerzo.sh` (en el servidor) y `aplicar-refuerzo.ps1` (desde la PC) | Un paso a la vez, con respaldo previo en `/root/refuerzo-AAAA-MM-DD/`, prueba de configuración (`fail2ban-client -t`, `sshd -t`, `nginx -t`) y, en los pasos que pueden dejar a alguien afuera, **reversa automática de 10 minutos**. |
 
@@ -46,7 +55,7 @@ del otro servidor.
 
 ### Restricción por país: cómo funciona y qué hay que saber
 
-- **La lista de Perú** sale de LACNIC (`delegated-lacnic-latest`, el registro oficial de las direcciones de América Latina):
+- **La lista de Perú** (bajada el 12/10/2026 de `https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-latest`, 2,3 MB, sha256 `25e94c00…`: 233 bloques, 3,25 millones de direcciones; cubre las 9 IP que el GeoIP de 2020 ubica en Perú entre las 4 208 de los registros de dev, incluidas las del equipo) sale de LACNIC (`delegated-lacnic-latest`, el registro oficial de las direcciones de América Latina):
   `python -I Infra/firewall/galeria_geo.py peru-desde-lacnic <archivo> --salida Infra/firewall/geo/peru-ipv4.txt` la convierte en bloques CIDR y
   `aplicar-refuerzo.ps1 -Paso geo` la lleva a los servidores. Hay que refrescarla de vez en cuando (las asignaciones nuevas son pocas): con
   `galeria-geo actualizar --peru`, o sola cada mes si se crea `/etc/galeria-firewall/geo/peru-automatico`. `galeria-geo estado` avisa si tiene más de 120 días.

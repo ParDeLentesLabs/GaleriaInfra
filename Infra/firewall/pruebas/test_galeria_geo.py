@@ -68,6 +68,24 @@ class Listas(unittest.TestCase):
         self.assertEqual(g.verificar_lista('Perú', buena, 150, 6000, 10), [])
 
 
+class Archivos(unittest.TestCase):
+    def test_la_lista_se_escribe_y_se_lee_en_utf8_con_cabecera_con_tilde(self):
+        # En Windows el archivo se escribía con la codificación de la consola (cp1252) y en el servidor (UTF-8) no se podía leer.
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, 'peru-ipv4.txt')
+            redes = g.leer_redes('181.64.0.0/15\n190.232.0.0/15')
+            g.escribir_lista(ruta, redes, ['Bloques IPv4 asignados a Perú (LACNIC)', 'Convertida el 2026-10-12'])
+            crudo = open(ruta, 'rb').read()
+            self.assertIn('Perú'.encode('utf-8'), crudo)
+            self.assertNotIn(b'\r', crudo)  # LF también en Windows
+            self.assertEqual([str(r) for r in g.leer_redes(g.leer(ruta))], ['181.64.0.0/15', '190.232.0.0/15'])
+            # una segunda escritura deja la anterior de respaldo y la lista viva nunca falta
+            g.escribir_lista(ruta, redes[:1], ['otra'])
+            self.assertTrue(os.path.exists(ruta + '.anterior'))
+            self.assertEqual(len(g.leer_redes(g.leer(ruta))), 1)
+
+
 class Monitor(unittest.TestCase):
     def test_lista_de_github_desde_el_json_del_monitor(self):
         a, b = int(ipaddress.ip_address('20.10.0.0')), int(ipaddress.ip_address('20.11.255.255'))
