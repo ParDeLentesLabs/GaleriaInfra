@@ -9,7 +9,7 @@ puertos internos (APIs, frontends, MySQL de otro proyecto) publicados a internet
 | dev 38.250.161.89 | 22, 80, 443 | 1433 3001 3002 3005 3006 3307 5090 5091 8080 8082 8083 8084 | solo llave + fail2ban |
 | QA 149.34.48.63 | 22, 80, 443 | 1433 3001 5092 | solo llave + fail2ban |
 
-## Refuerzo del 12/10/2026 (aplicado en dev el 12/10/2026; QA pendiente)
+## Refuerzo del 12/10/2026 (aplicado en dev y en QA el 12/10/2026)
 
 Pedido del usuario: «revisa los logs de ingreso o de bloqueos… debemos reforzar los baneos y accesos» y «solo usuarios de Perú pueden
 acceder a mi web y servidor, y los de GitHub». Informe con todas las cifras: `revision-369/informes/2026-10-12-ataques.md`.
@@ -29,6 +29,15 @@ SSH con conexión nueva entra; `galeriadev`, `dev`, `app` y `gastos` contestan i
 ninguna aplicación; `certbot renew --dry-run` con el filtro activo renueva los 6 certificados (los hooks abren el 80 solo mientras renueva y no queda nada suelto).
 Los 61 orígenes distintos con ingreso SSH aceptado en `auth.log` (la PC, el otro servidor y las máquinas de GitHub) entran por el filtro: 0 quedarían afuera.
 
+**Aplicado en QA (12/10/2026, 16:12–16:40 hora de Lima, con el permiso escrito del usuario; mismo orden, respaldo y reversas):** fail2ban v2; `logrotate` y vaciado del registro del SQL (1,07 GB menos);
+sshd; nginx (además se quitó el sitio `default`, que mostraba la página de bienvenida de nginx en el 80 y la portada de la app por IP en el 443); restricción por país con
+**observación de 8 minutos** (4 conexiones de fuera anotadas, ninguna legítima) y después aplicada y confirmada. Se verificó: SSH nuevo entra; el sitio, `/api/auth/verify` (401) y `/tutoriales`
+contestan como antes; `/.env`, `/wp-login.php`, `POST /` y `PUT /x` cortados; `POST /api/auth/login` llega a la API; el pedido de los datos del monitor de QA sin clave da 404; **dev sigue trayendo los datos de QA**
+(su IP está en las excepciones); **GitHub entra por SSH con el filtro activo** (se volvió a correr Deploy RELEASE #54 del front: en verde, 7 ingresos desde una IP de Azure de GitHub); y `certbot renew --dry-run` renueva
+con el filtro activo (por SSH hay que usar `ssh -tt`: sin terminal certbot espera un tiempo al azar de hasta ~8 minutos antes de pedir el certificado). Los 33 orígenes con ingreso SSH aceptado entran (0 afuera) y
+las 11 IP que el GeoIP de 2020 ubica en Perú entre las 4 545 de los registros de QA están todas en la lista de LACNIC. Además, en los dos servidores: tope de memoria del SQL (`max server memory` 800 MB en dev y 700 MB en QA),
+swap de 1 GB en QA (`/swapfile`, `vm.swappiness=10`) y la lista de Perú en automático (`/etc/galeria-firewall/geo/peru-automatico`).
+
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | Restricción por país | `galeria_geo.py` (se instala como `/usr/local/sbin/galeria-geo`) + `galeria-geo*.service/.timer/.path` | A 22, 80 y 443 solo entran Perú, `permitidos`, `geo/excepciones` y, solo al 22, las máquinas de GitHub Actions. Son dos cadenas de iptables (`GALERIA-GEO-SSH` y `-WEB`) cargadas de una vez con `iptables-restore` (no hay ipset ni nftables). Lo descartado se anota con el prefijo `GALERIA-BLOQUEO P=<puerto>` (1 vez por hora por IP), que el monitor ya cuenta. |
@@ -38,7 +47,7 @@ Los 61 orígenes distintos con ingreso SSH aceptado en `auth.log` (la PC, el otr
 | Registros | `refuerzo.sh logs` / `vaciar-logs` | `logrotate` para `/var/lib/docker/containers/*/*-json.log` (50 MB, 3 copias, sin reiniciar nada) y vaciar los dos de más de 500 MB (el SQL de dev tiene 2,78 GB y el de QA 1,07 GB, casi todo logins fallidos de antes del firewall del 02/10). |
 | Instalador | `refuerzo.sh` (en el servidor) y `aplicar-refuerzo.ps1` (desde la PC) | Un paso a la vez, con respaldo previo en `/root/refuerzo-AAAA-MM-DD/`, prueba de configuración (`fail2ban-client -t`, `sshd -t`, `nginx -t`) y, en los pasos que pueden dejar a alguien afuera, **reversa automática de 10 minutos**. |
 
-### Cómo aplicarlo (desde la raíz del proyecto, PowerShell; primero QA, después dev)
+### Cómo aplicarlo (desde la raíz del proyecto, PowerShell; un servidor a la vez, QA y dev ya están)
 
 ```powershell
 .\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso estado      # lo que hay hoy (solo lectura)
@@ -58,7 +67,7 @@ Los 61 orígenes distintos con ingreso SSH aceptado en `auth.log` (la PC, el otr
 - **La lista de Perú** (bajada el 12/10/2026 de `https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-latest`, 2,3 MB, sha256 `25e94c00…`: 233 bloques, 3,25 millones de direcciones; cubre las 9 IP que el GeoIP de 2020 ubica en Perú entre las 4 208 de los registros de dev, incluidas las del equipo) sale de LACNIC (`delegated-lacnic-latest`, el registro oficial de las direcciones de América Latina):
   `python -I Infra/firewall/galeria_geo.py peru-desde-lacnic <archivo> --salida Infra/firewall/geo/peru-ipv4.txt` la convierte en bloques CIDR y
   `aplicar-refuerzo.ps1 -Paso geo` la lleva a los servidores. Hay que refrescarla de vez en cuando (las asignaciones nuevas son pocas): con
-  `galeria-geo actualizar --peru`, o sola cada mes si se crea `/etc/galeria-firewall/geo/peru-automatico`. `galeria-geo estado` avisa si tiene más de 120 días.
+  `galeria-geo actualizar --peru`, o sola: con `/etc/galeria-firewall/geo/peru-automatico` (**creado en dev y QA el 12/10/2026**) el temporizador de las 03:30 la vuelve a bajar de LACNIC cuando tiene 30 días o más. `galeria-geo estado` avisa si tiene más de 120 días.
 - **La lista de GitHub** la baja `galeria-geo` cada noche de `api.github.com/meta` (clave `actions`), igual que el monitor; la primera vez se
   toma del archivo que ya baja el monitor (`/var/lib/galeria-monitor/github-actions.json`), sin ir a la red. Si GitHub no responde se queda la lista anterior.
 - **Qué pasa con las IP del equipo:** todo lo de `/etc/galeria-firewall/permitidos` (lo agrega `permitir-mi-ip.ps1`) y de `geo/excepciones`
@@ -79,10 +88,10 @@ Los 61 orígenes distintos con ingreso SSH aceptado en `auth.log` (la PC, el otr
 
 ### Lo que NO es parte de este refuerzo pero conviene (registrado en `revision-369`)
 
-- **Parches (S-04):** 196 de seguridad pendientes en dev y 209 en QA (OpenSSH 8.2p1-4 → `…4ubuntu0.13`, OpenSSL 1.1.1f → `…2.24`, sudo, glibc, systemd, curl, kernel
-  5.4.0-29 → 5.4.0-216). Ubuntu Pro (esm-infra, esm-apps y livepatch) está activo, pero `unattended-upgrades` no está configurado (no existe `20auto-upgrades`). Pide una
-  ventana (reinicio) y un respaldo antes.
-- **RAM (S-27):** `max server memory` del SQL Server está sin tope (2147483647) en dev y QA; QA no tiene swap y compila la imagen de la API en el propio servidor en cada release.
+- **Parches (S-04):** el 12/10/2026 se instalaron en QA (181) y dev (168) los parches de seguridad que **no obligan a reiniciar** (libc, OpenSSL, OpenSSH, sudo, PAM, bash, python, curl, git…);
+  la forma de hacerlo, qué se deja afuera y por qué está en `Infra/parches/LEEME.md`. Falta el **kernel** (5.4.0-29 de abril de 2020; `canonical-livepatch` no está instalado y no cubre un kernel tan viejo)
+  y todo lo que depende de un reinicio (systemd, dbus, apparmor, iptables…): una ventana de 1–2 minutos con respaldo antes.
+- **RAM (S-27):** hecho el 12/10/2026: `max server memory` 800 MB en dev y 700 MB en QA, y 1 GB de swap en QA. Sigue pendiente que el release de la API de QA se construya en GitHub Actions y no en el servidor.
 
 ## Puertos cerrados (v2)
 

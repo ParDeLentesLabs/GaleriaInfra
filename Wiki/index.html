@@ -209,20 +209,26 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
       <p class="nota">El 02/10/2026 se apagaron (sin borrar) los contenedores viejos de dev: <span class="mono">galeriaapi-prod</span>,
         <span class="mono">galeriaauth-api</span>, <span class="mono">galeriamantenimiento-api</span> y <span class="mono">healthtest-api</span>.
         Para volver a prender uno: <span class="mono">docker start &lt;nombre&gt;</span>.</p>
-      <h3>Refuerzo de accesos (12/10/2026): aplicado en dev, falta QA</h3>
+      <h3>Refuerzo de accesos (12/10/2026): aplicado en dev y en QA</h3>
       <p>La revisión de los registros mostró que el 100 % de los intentos de SSH y el 98 % de los pedidos web venían de fuera de Perú, y que la
-        RAM la ocupa el SQL Server, no los ataques. En <b>dev</b> ya está aplicado: a SSH, 80 y 443 solo entran <b>IP de Perú</b> (la lista sale de LACNIC),
-        las del equipo y las de los dos servidores; las máquinas de <b>GitHub</b> entran solo por SSH (por ahí despliegan). SSH sigue siendo solo con llave.
-        Además, fail2ban banea escáneres y reincidentes (cada reincidencia duplica el ban) y nginx corta sin responder lo que llega a la IP sin nombre de sitio,
-        las rutas de escáneres (<span class="mono">.env</span>, <span class="mono">.php</span>, <span class="mono">wp-login</span>…) y cualquier POST fuera de
-        <span class="mono">/api/</span>. Los usuarios de la web, ya en Perú, entran y se autentican como siempre. Para QA falta aplicarlo: un paso a la vez, con una reversa
-        automática de 10 minutos en los pasos que pueden dejar a alguien afuera:</p>
+        RAM la ocupa el SQL Server, no los ataques. En <b>dev y en QA</b> ya está aplicado: a SSH, 80 y 443 solo entran <b>IP de Perú</b> (la lista sale de LACNIC y se
+        refresca sola cuando tiene 30 días), las del equipo y las de los dos servidores; las máquinas de <b>GitHub</b> entran solo por SSH (por ahí despliegan).
+        SSH sigue siendo solo con llave. Además, fail2ban banea escáneres y reincidentes (cada reincidencia duplica el ban) y nginx corta sin responder lo que llega a la IP
+        sin nombre de sitio, las rutas de escáneres (<span class="mono">.env</span>, <span class="mono">.php</span>, <span class="mono">wp-login</span>…) y cualquier POST fuera de
+        <span class="mono">/api/</span>. Los usuarios de la web, ya en Perú, entran y se autentican como siempre.</p>
       <div class="comando"><pre>powershell -ExecutionPolicy Bypass -File D:\1_CODE\1_ProyectoGaleia\Infra\firewall\aplicar-refuerzo.ps1 -Servidor qa -Paso estado</pre><button type="button" data-copiar>Copiar</button></div>
-      <p class="nota">Pasos: <span class="mono">fail2ban</span>, <span class="mono">sshd</span>, <span class="mono">nginx</span>, <span class="mono">logs</span>,
-        <span class="mono">geo</span>, <span class="mono">geo-observar</span> y <span class="mono">geo-aplicar</span>. Quien entre desde fuera de Perú queda afuera: su IP se agrega
-        desde una PC que sí entra (<span class="mono">galeria-firewall.sh permitir &lt;ip&gt;</span>) o desde la consola web de Elastika. Para volver atrás en dev:
-        <span class="mono">galeria-geo quitar --definitivo</span>. La lista de Perú se refresca con <span class="mono">galeria-geo actualizar --peru</span>
-        (avisa si tiene más de 120 días). Detalles: <span class="mono">Infra\firewall\LEEME.md</span>; cifras: <span class="mono">revision-369\informes\2026-10-12-ataques.md</span>.</p>
+      <p class="nota">Ese comando muestra el estado (sirve igual con <span class="mono">dev</span>). Quien entre desde fuera de Perú queda afuera: su IP se agrega
+        desde una PC que sí entra (<span class="mono">galeria-firewall.sh permitir &lt;ip&gt;</span>) o desde la consola web de Elastika. Para volver atrás:
+        <span class="mono">galeria-geo quitar --definitivo</span> en el servidor. La lista de Perú se refresca a mano con <span class="mono">galeria-geo actualizar --peru</span>
+        y sola con el temporizador de las 03:30 (avisa si tiene más de 120 días). Detalles: <span class="mono">Infra\firewall\LEEME.md</span>; cifras: <span class="mono">revision-369\informes\2026-10-12-ataques.md</span>.</p>
+      <h3>Parches de seguridad y memoria (12/10/2026)</h3>
+      <p>Los dos servidores llevaban años sin parches (kernel 5.4.0-29 de abril de 2020). Se instalaron en QA (181) y en dev (168) los parches de <b>seguridad que no obligan a reiniciar</b>
+        (libc, OpenSSL, OpenSSH, sudo, bash, python, curl, git…): sin tocar Docker (los contenedores siguieron con el mismo «Up»), ni el kernel, ni la red, ni systemd. Los servicios que usan las
+        bibliotecas nuevas se reiniciaron a mano, uno por uno (ssh, nginx, fail2ban, rsyslog, cron…). <b>Falta el kernel</b> y lo que depende de un reinicio: una ventana de 1–2 minutos con respaldo antes
+        (todos los contenedores tienen <span class="mono">restart: unless-stopped</span>). Cómo se hace y qué se deja afuera: <span class="mono">Infra\parches\LEEME.md</span>.
+        Antes de parchar dev se hizo un respaldo de la base (<span class="mono">D:\Respaldos\GaleriaDev\GaleriaDev_pre-parches_20261012.bak</span>, también en <span class="mono">/root/respaldos-dev</span>).</p>
+      <p class="nota">Memoria: el SQL Server de dev tiene tope de 800 MB y el de QA de 700 MB (<span class="mono">max server memory</span>; evita que crezca, no encoge lo que ya usa) y QA tiene 1 GB de swap
+        para emergencias. El registro de Docker de los SQL se vació (3,8 GB de logins fallidos de antes del firewall) y ahora rota solo a los 50 MB.</p>
     </section>
 
     <section id="monitor">
@@ -473,7 +479,8 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>09/10/2026</b> — Revisiones: «CODIGO 123 arregla» del 09/10 (B-54, B-56, B-13, B-22 y B-59, con los PR sin unir).</li>
         <li><b>12/10/2026</b> — Servidores: refuerzo de accesos preparado (fail2ban v2, nginx, sshd y restricción por país a Perú + GitHub), con el paso a paso para aplicarlo; todavía sin aplicar.</li>
         <li><b>12/10/2026</b> — Revisiones: los arreglos del 09/10 (B-54, B-56, B-13, B-22, B-59) y el de B-53 ya están en develop y en QA (Api #139 a #142, Front #165 y #166).</li>
-        <li><b>12/10/2026</b> — Servidores: el refuerzo de accesos queda aplicado en dev (solo IP de Perú y de GitHub, fail2ban, nginx y sshd); falta QA.</li>
+        <li><b>12/10/2026</b> — Servidores: el refuerzo de accesos queda aplicado en dev (solo IP de Perú y de GitHub, fail2ban, nginx y sshd).</li>
+        <li><b>12/10/2026</b> — Servidores: el refuerzo de accesos queda aplicado también en QA; nueva sección «Parches de seguridad y memoria» (parches instalados sin tocar Docker, tope de memoria del SQL, swap de QA).</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>
