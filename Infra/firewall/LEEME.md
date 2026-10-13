@@ -29,7 +29,7 @@ SSH con conexión nueva entra; `galeriadev`, `dev`, `app` y `gastos` contestan i
 ninguna aplicación; `certbot renew --dry-run` con el filtro activo renueva los 6 certificados (los hooks abren el 80 solo mientras renueva y no queda nada suelto).
 Los 61 orígenes distintos con ingreso SSH aceptado en `auth.log` (la PC, el otro servidor y las máquinas de GitHub) entran por el filtro: 0 quedarían afuera.
 
-**Aplicado en QA (12/10/2026, 16:12–16:40 hora de Lima, con el permiso escrito del usuario; mismo orden, respaldo y reversas):** fail2ban v2; `logrotate` y vaciado del registro del SQL (1,07 GB menos);
+**Aplicado en QA (12/10/2026, desde las 21:13 hora de Lima y con el filtro por país confirmado a las 21:20, con el permiso escrito del usuario; mismo orden, respaldo y reversas):** fail2ban v2; `logrotate` y vaciado del registro del SQL (1,07 GB menos);
 sshd; nginx (además se quitó el sitio `default`, que mostraba la página de bienvenida de nginx en el 80 y la portada de la app por IP en el 443); restricción por país con
 **observación de 8 minutos** (4 conexiones de fuera anotadas, ninguna legítima) y después aplicada y confirmada. Se verificó: SSH nuevo entra; el sitio, `/api/auth/verify` (401) y `/tutoriales`
 contestan como antes; `/.env`, `/wp-login.php`, `POST /` y `PUT /x` cortados; `POST /api/auth/login` llega a la API; el pedido de los datos del monitor de QA sin clave da 404; **dev sigue trayendo los datos de QA**
