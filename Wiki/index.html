@@ -373,6 +373,15 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
           Api #139) y B-22 y B-59 (una franja «Sin conexión con el servidor» y recargar con la API caída ya no saca del sistema; Front #165). Regresión de la API
           y de las 69 pantallas sin fallas nuevas. Ya están en dev y en QA (sin migraciones de SQL). Informe
           <span class="mono">qa-123\informes\2026-10-09.md</span>.</dd>
+        <dt>123 · 16/10/2026 (7.º QA: anulaciones de pagos)</dt><dd>Se agregó y se probó lo de anular pagos: en la Cobranza de cada contrato, un botón «Ver anulados» (solo si el
+          contrato tuvo recibos anulados); al anular se pide el motivo y queda registrado quién, cuándo y por qué (también en el Historial);
+          «Recibos Anulados» trae esos datos, y un reporte nuevo, «Cobros y Anulaciones», cruza lo cobrado con lo anulado y dice si se volvió a cobrar.
+          Salieron y se arreglaron: todas las descargas a Excel mostraban las fechas y horas como un número (B-62), la marca «CANCELADO» del padrón
+          no se quitaba al anular el último pago (B-61) y cualquier rol con Reportes podía pedir «Recibos Anulados» a la API (F-16); queda abierto el
+          aviso de seguridad de una librería, <span class="mono">System.Security.Cryptography.Pkcs</span> (L-10, una línea). Escenario nuevo de 221 comprobaciones,
+          regresión completa, 70 pantallas con los cuatro roles y 691 pruebas en verde; GaleriaDev y GaleriaQA sin tocar. Publicado en develop (Api #147, Front #171)
+          y en QA (release Api #148, Front #172), con respaldo previo <span class="mono">GaleriaQA_20261016_0950.bak</span>. Informe
+          <span class="mono">qa-123\informes\2026-10-16.md</span>.</dd>
       </dl>
     </section>
 
@@ -481,6 +490,7 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>12/10/2026</b> — Revisiones: los arreglos del 09/10 (B-54, B-56, B-13, B-22, B-59) y el de B-53 ya están en develop y en QA (Api #139 a #142, Front #165 y #166).</li>
         <li><b>12/10/2026</b> — Servidores: el refuerzo de accesos queda aplicado en dev (solo IP de Perú y de GitHub, fail2ban, nginx y sshd).</li>
         <li><b>12/10/2026</b> — Servidores: el refuerzo de accesos queda aplicado también en QA; nueva sección «Parches de seguridad y memoria» (parches instalados sin tocar Docker, tope de memoria del SQL, swap de QA).</li>
+        <li><b>16/10/2026</b> — Revisiones: séptimo QA del CODIGO 123 (anulaciones de pagos: «Ver anulados», registro de quién anula y dos reportes; Api #147 y #148, Front #171 y #172).</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>
