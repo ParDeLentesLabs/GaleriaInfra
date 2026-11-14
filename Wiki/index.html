@@ -101,6 +101,7 @@
       <li><a href="#red">Monitor de red (esta PC)</a></li>
       <li><a href="#local">Entorno local (dev)</a></li>
       <li><a href="#publicar">Publicar cambios</a></li>
+      <li><a href="#produccion">Producción</a></li>
       <li><a href="#revisiones">Revisiones: CODIGO 369 y 123</a></li>
       <li><a href="#accesos">Accesos y permisos</a></li>
       <li><a href="#claves">Claves y secretos</a></li>
@@ -302,7 +303,7 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
         <li>PR a <span class="mono">develop</span> → al unirlo se publica solo en <b>dev</b>.</li>
         <li>PR de <span class="mono">develop</span> a <span class="mono">release</span> («Pase a QA: …») → al unirlo se publica solo en <b>QA</b>.
           No unir el del backend mientras se está publicando develop.</li>
-        <li><span class="mono">master</span> = producción: todavía no (primero se cierra QA y todas las funcionalidades). Ya no hay workflow de producción: se rehace por imagen cuando se monte.</li>
+        <li>PR de <span class="mono">release</span> a <span class="mono">master</span> → producción (preparado el 14/11/2026, todavía sin usar: ver <a href="#produccion">Producción</a>).</li>
       </ol>
       <p>Las cuatro publicaciones (API y front, dev y QA) construyen la imagen en GitHub Actions y la mandan ya compilada: en los servidores
         no se clona el repositorio ni se compila, así que no queda código fuente. Si la API nueva no responde, vuelve sola a la imagen anterior.
@@ -314,6 +315,36 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
       <p>En GaleriaInfra el flujo es el mismo (rama nueva desde <span class="mono">develop</span>, un commit, PR a <span class="mono">develop</span>), pero unir el PR no
         publica nada: lo que va a los servidores se sube con los scripts de cada carpeta (por ejemplo <span class="mono">bash Infra/monitor/publicar.sh</span>).
         Los archivos que corren en Linux van siempre con LF, y nunca claves ni llaves en el repositorio.</p>
+      <p><b>Videos de los tutoriales.</b> No van en el repositorio ni en la imagen del frontend: viven en cada servidor en <span class="mono">/apps/galeria-tutoriales/videos</span> y el contenedor los monta (solo lectura) en <span class="mono">/tutoriales/videos/</span>. El repositorio guarda solo las referencias (<span class="mono">src/data/videosTutoriales.js</span>). Se hacen y se publican desde la carpeta <span class="mono">tutoriales-video</span> de esta PC: <span class="mono">bash herramientas/publicar_videos.sh dev|qa|ambos</span> (con <span class="mono">--probar</span> solo compara lo local con lo publicado). Un video que falta da 404 y la pestaña Video del tutorial queda vacía; el resto de la ayuda sigue igual.</p>
+    </section>
+
+    <section id="produccion">
+      <h2>Producción</h2>
+      <p>Preparada el 14/11/2026, <b>todavía sin aplicar</b>. Vive en el <b>mismo servidor que QA</b> (149.34.48.63), separada en todo
+        lo que se puede: su dominio, sus contenedores (solo en 127.0.0.1, detrás de nginx), su base <span class="mono">GaleriaProd</span> con un login
+        propio (no <span class="mono">sa</span>), su carpeta de archivos y sus respaldos. Se publica uniendo un PR a <span class="mono">master</span> (Environment <span class="mono">PROD</span> de GitHub,
+        que solo acepta <span class="mono">master</span>; el plan no permite pedir aprobación aparte, así que unir el PR es publicar).</p>
+      <div class="caja-tabla"><table>
+        <thead><tr><th></th><th>QA</th><th>Producción</th></tr></thead>
+        <tbody>
+          <tr><td>Dominio</td><td class="mono">qa.arrendandogamarra.com</td><td class="mono">arrendandogamarra.com (www. redirige ahí)</td></tr>
+          <tr><td>API / front</td><td class="mono">galeriaapi-release :5092 · galeriafrontend-release :3001</td><td class="mono">galeriaapi-prod 127.0.0.1:5090 · galeriafrontend-prod 127.0.0.1:3000</td></tr>
+          <tr><td>Base</td><td class="mono">GaleriaQA (sa)</td><td class="mono">GaleriaProd (login galeria_prod)</td></tr>
+          <tr><td>Datos</td><td>de prueba</td><td>sin tiendas ni inquilinos: solo la configuración de la galería</td></tr>
+          <tr><td>Usuarios</td><td>varios de prueba</td><td>SuperAdmin: pardelentes y ollaraya · AdminGaleria: andrea12cp, alfre1475 y cleison5868</td></tr>
+          <tr><td>Archivos</td><td class="mono">/apps/galeria-uploads/release</td><td class="mono">/apps/galeria-uploads/prod</td></tr>
+          <tr><td>Respaldos</td><td>1 por día a esta PC (30 días)</td><td>completo cada noche + registro cada 30 min en el servidor; 1 por día a esta PC con los archivos (90 días, <span class="mono">D:\Respaldos\GaleriaProd</span>)</td></tr>
+        </tbody>
+      </table></div>
+      <p>Todo está en <span class="mono">Infra\produccion</span>: <span class="mono">LEEME.md</span> (el orden del pase, lo que hace falta de ti y cómo volver atrás),
+        <span class="mono">produccion.conf</span> (los parámetros, sin claves) y <span class="mono">pase.sh</span>, que hace cada paso desde esta PC. Para ver qué falta, sin tocar nada:</p>
+      <div class="comando"><pre>bash /d/1_CODE/1_ProyectoGaleia/Infra/produccion/pase.sh revisar</pre><button type="button" data-copiar>Copiar</button></div>
+      <p>Cada paso que escribe en el servidor pide <span class="mono">--aplicar</span>; sin eso solo muestra lo que haría. La clave del login de la base se genera en el
+        servidor y queda en <span class="mono">/root/.galeria-prod/cadena-conexion</span>: se copia al secreto de GitHub desde tu terminal, nunca por un chat.</p>
+      <p class="nota">Antes del pase: en Hostinger, los registros A de <span class="mono">arrendandogamarra.com</span> y <span class="mono">www</span> tienen que apuntar
+        a 149.34.48.63 (hoy muestran una página de dominio aparcado). El SQL Server es el mismo de QA, edición <b>Developer</b>: así lo decidiste el 14/11,
+        aunque esa licencia es para desarrollo y pruebas. También se recomienda que QA deje de usar <span class="mono">sa</span>
+        (<span class="mono">pase.sh login-qa</span>), reiniciar el servidor por el kernel pendiente y subirlo a 4 GB de RAM.</p>
     </section>
 
     <section id="revisiones">
@@ -495,6 +526,8 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>12/10/2026</b> — Servidores: el refuerzo de accesos queda aplicado también en QA; nueva sección «Parches de seguridad y memoria» (parches instalados sin tocar Docker, tope de memoria del SQL, swap de QA).</li>
         <li><b>16/10/2026</b> — Revisiones: séptimo QA del CODIGO 123 (anulaciones de pagos: «Ver anulados», registro de quién anula y dos reportes; Api #147 y #148, Front #171 y #172).</li>
         <li><b>06/11/2026</b> — Publicar cambios: el release de la API a QA ya se construye en GitHub como los demás (sin clonar ni compilar en el servidor y sin GH_PAT) y se quitan los workflows de producción (Api #152/#153, Front #181).</li>
+        <li><b>10/11/2026</b> — Publicar cambios: los videos de los tutoriales viven en cada servidor (<span class="mono">/apps/galeria-tutoriales/videos</span>) y se suben con <span class="mono">publicar_videos.sh</span>.</li>
+        <li><b>14/11/2026</b> — Nueva sección «Producción»: cómo queda producción en el servidor de QA, dónde está el procedimiento (<span class="mono">Infra\produccion</span>) y lo que falta antes del pase. «Publicar cambios» ya dice que <span class="mono">master</span> es producción. El mismo día, con tus decisiones: dominio <span class="mono">arrendandogamarra.com</span>, el mismo SQL Server que QA, producción sin tiendas ni inquilinos, y dos SuperAdmin y tres AdminGaleria.</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>

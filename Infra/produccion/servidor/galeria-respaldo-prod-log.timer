@@ -1,0 +1,9 @@
+[Unit]
+Description=Galeria: respaldo del registro de produccion cada 30 minutos
+
+[Timer]
+OnCalendar=*:00,30:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

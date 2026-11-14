@@ -1,0 +1,58 @@
+# Sitio de PRODUCCIÓN de Galería (lo escribe «pase.sh nginx» en /etc/nginx/sites-available/__DOMINIO__).
+# Igual que el de QA (qa.arrendandogamarra.com) pero hacia los contenedores de producción, que solo escuchan en
+# 127.0.0.1. «pase.sh certificado» corre certbot --nginx, que agrega el bloque 443 y la redirección desde el 80.
+server {
+    listen 80;
+    server_name __DOMINIO__;
+    include snippets/galeria-bloqueos*.conf;
+
+    # Requerido para el ingreso con Google (ventana emergente, window.postMessage)
+    add_header Cross-Origin-Opener-Policy same-origin-allow-popups always;
+
+    # Cabeceras de seguridad (S-13 de la revisión 369). Ojo: un add_header dentro de un location anula todos estos;
+    # por eso no hay ninguno en los location de abajo.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Frame-Options DENY always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+
+    location /api/ {
+        client_max_body_size 20m;
+        proxy_pass         http://127.0.0.1:__PUERTO_API__;
+        proxy_http_version 1.1;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+
+    location / {
+        proxy_pass         http://127.0.0.1:__PUERTO_FRONT__;
+        proxy_http_version 1.1;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+    }
+
+    # Producción no se indexa en buscadores.
+    location = /robots.txt {
+        default_type text/plain;
+        return 200 "User-agent: *\nDisallow: /\n";
+    }
+}
+
+# redirigen: desde (pase.sh quita este bloque si DOMINIOS_REDIRIGEN está vacío)
+# Los otros nombres (www.) llevan al dominio. La redirección va en «location /» y no en el server: así certbot
+# puede validar el nombre con su location exacto de /.well-known/acme-challenge/, que gana a este.
+server {
+    listen 80;
+    server_name __REDIRIGEN__;
+    include snippets/galeria-bloqueos*.conf;
+    location / {
+        return 301 https://__DOMINIO__$request_uri;
+    }
+}
+# redirigen: hasta
