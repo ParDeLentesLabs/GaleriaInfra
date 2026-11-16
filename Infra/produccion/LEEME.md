@@ -59,19 +59,19 @@ se ha aplicado todavía en el servidor.
    servidor a 4 GB antes de operar en serio.
 
 **Acciones tuyas fuera de GitHub**
-5. **DNS en Hostinger** (zona de arrendandogamarra.com, revisada el 14/11/2026): cambiar solo el registro **A** de
+5. ✔ **Hecho el 15/11/2026** (TTL 300; subirlo a 3600 cuando producción esté estable). **DNS en Hostinger** (zona de arrendandogamarra.com, revisada el 14/11/2026): cambiar solo el registro **A** de
    `@` (hoy 2.57.91.91) a **149.34.48.63**. `www` es un CNAME a `arrendandogamarra.com` y sigue solo: no tocarlo.
    Tampoco `qa` (QA) ni registros MX o TXT. El registro A de `app` apunta al servidor, pero ningún sitio lo atiende
    (la conexión se cierra); se puede borrar. Se puede cambiar antes de los pasos del servidor: mientras no exista el
    sitio, el servidor cierra la conexión sin mostrar QA. Cuando el cambio se propague, `bash pase.sh revisar` lo
    muestra con ✔.
-6. **Google**: en la consola de Google Cloud, en el cliente OAuth que uses (`GOOGLE_CLIENT_ID_PROD`), agregar
+6. ✔ **Hecho el 15/11/2026.** **Google**: en la consola de Google Cloud, en el cliente OAuth que uses (`GOOGLE_CLIENT_ID_PROD`), agregar
    `https://arrendandogamarra.com` a «Orígenes de JavaScript autorizados».
 
 **GitHub** (creado el 15/11/2026; los valores de las claves los pones tú)
 7. Environment **`PROD`** en GaleriaApi y GaleriaFrontApp, que solo despliega desde `master`. El plan de GitHub de la
    organización no ofrece «Required reviewers» en repos privados: **unir a `master` es publicar**.
-8. **Secretos del Environment PROD**. Los que dicen `PENDIENTE` los reemplazas tú (Settings → Environments → PROD →
+8. **Secretos del Environment PROD** (15/11/2026: ya con valor `GOOGLE_CLIENT_ID_PROD`, `SSH_PRIVATE_KEY_PROD` y `JWT_SECRET_KEY_PROD`; la llave es `~/.ssh/id_rsa_github_actions_prod` de la PC, autorizada en el servidor ese día; solo sigue en `PENDIENTE` `DB_CONNECTION_STRING_PROD`). Los que dicen `PENDIENTE` los reemplazas tú (Settings → Environments → PROD →
    lápiz). El despliegue se niega a correr si alguno sigue vacío o en `PENDIENTE`.
    - Ya con su valor: `SSH_HOST_PROD` (149.34.48.63) y `SSH_USER_PROD` (root) en los dos repos; en GaleriaApi además
      `JWT_ISSUER_PROD` (GaleriaApi) y `JWT_AUDIENCE_PROD` (GaleriaApi.Client).
