@@ -8,6 +8,7 @@
 *.local   text eol=lf
 *.path    text eol=lf
 Infra/monitor/servidor/* text eol=lf
+Infra/produccion/servidor/* text eol=lf
 Infra/firewall/nginx/** text eol=lf
 Infra/firewall/fail2ban/** text eol=lf
 Infra/firewall/geo/*.txt text eol=lf

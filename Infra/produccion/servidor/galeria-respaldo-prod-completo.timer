@@ -1,0 +1,10 @@
+[Unit]
+Description=Galeria: respaldo completo de produccion cada noche
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

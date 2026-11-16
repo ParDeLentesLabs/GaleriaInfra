@@ -1,0 +1,9 @@
+[Unit]
+Description=Galeria: respaldo completo de produccion (base GaleriaProd + archivos)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=RETENCION_DIAS=7
+ExecStart=/usr/local/sbin/galeria-respaldo-prod.sh completo

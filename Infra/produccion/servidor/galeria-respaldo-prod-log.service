@@ -1,0 +1,8 @@
+[Unit]
+Description=Galeria: respaldo del registro de transacciones de produccion
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/galeria-respaldo-prod.sh log
