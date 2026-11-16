@@ -341,8 +341,10 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
       <div class="comando"><pre>bash /d/1_CODE/1_ProyectoGaleia/Infra/produccion/pase.sh revisar</pre><button type="button" data-copiar>Copiar</button></div>
       <p>Cada paso que escribe en el servidor pide <span class="mono">--aplicar</span>; sin eso solo muestra lo que haría. La clave del login de la base se genera en el
         servidor y queda en <span class="mono">/root/.galeria-prod/cadena-conexion</span>: se copia al secreto de GitHub desde tu terminal, nunca por un chat.</p>
-      <p class="nota">Antes del pase: en Hostinger, los registros A de <span class="mono">arrendandogamarra.com</span> y <span class="mono">www</span> tienen que apuntar
-        a 149.34.48.63 (hoy muestran una página de dominio aparcado). El SQL Server es el mismo de QA, edición <b>Developer</b>: así lo decidiste el 14/11,
+      <p class="nota">Hecho el 15/11: en Hostinger, el registro A de <span class="mono">arrendandogamarra.com</span> apunta a 149.34.48.63 (TTL 300;
+        <span class="mono">www</span> es un CNAME al dominio y lo sigue), y en GitHub existe el Environment <span class="mono">PROD</span> en los dos repos, solo
+        para <span class="mono">master</span>, con sus variables y secretos; solo falta <span class="mono">DB_CONNECTION_STRING_PROD</span>, que nace en el
+        paso de la base. Mientras no exista el sitio, el dominio no muestra nada (el servidor cierra la conexión). El SQL Server es el mismo de QA, edición <b>Developer</b>: así lo decidiste el 14/11,
         aunque esa licencia es para desarrollo y pruebas. También se recomienda que QA deje de usar <span class="mono">sa</span>
         (<span class="mono">pase.sh login-qa</span>), reiniciar el servidor por el kernel pendiente y subirlo a 4 GB de RAM.</p>
     </section>
@@ -416,6 +418,13 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
           regresión completa, 70 pantallas con los cuatro roles y 691 pruebas en verde; GaleriaDev y GaleriaQA sin tocar. Publicado en develop (Api #147, Front #171)
           y en QA (release Api #148, Front #172), con respaldo previo <span class="mono">GaleriaQA_20261016_0950.bak</span>. Informe
           <span class="mono">qa-123\informes\2026-10-16.md</span>.</dd>
+        <dt>123 · 15/11/2026 (8.º QA: galerías, contrato firmado y pase a producción)</dt><dd>Antes del QA se unieron a develop el orden de las galerías y el
+          pase a producción (Api #160 y #161, Front #190 y #191, GaleriaInfra #10); dev ya los corre. Sobre una copia del respaldo de QA del 15/11: regresión
+          completa, contrato firmado y versiones de la plantilla, Galerías (datos, foto y orden, también arrastrando en la pantalla), ingreso, sesiones y
+          bloqueos: 0 errores 500 y los flujos en verde; 70 pantallas y el menú de los cuatro roles sin pedidos negados; 765 pruebas en verde. Nuevos y
+          menores: la foto de una galería se acepta con solo la cabecera de una imagen (B-64), un aviso crítico en una librería que trae la de los PDF y que la
+          aplicación no usa en esa parte (L-11), y dos mejoras de la dirección y el teléfono de la galería. GaleriaDev sin rastro del QA. Informe
+          <span class="mono">qa-123\informes\2026-11-15.md</span>.</dd>
       </dl>
     </section>
 
@@ -527,6 +536,7 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>16/10/2026</b> — Revisiones: séptimo QA del CODIGO 123 (anulaciones de pagos: «Ver anulados», registro de quién anula y dos reportes; Api #147 y #148, Front #171 y #172).</li>
         <li><b>06/11/2026</b> — Publicar cambios: el release de la API a QA ya se construye en GitHub como los demás (sin clonar ni compilar en el servidor y sin GH_PAT) y se quitan los workflows de producción (Api #152/#153, Front #181).</li>
         <li><b>10/11/2026</b> — Publicar cambios: los videos de los tutoriales viven en cada servidor (<span class="mono">/apps/galeria-tutoriales/videos</span>) y se suben con <span class="mono">publicar_videos.sh</span>.</li>
+        <li><b>15/11/2026</b> — Producción: DNS de <span class="mono">arrendandogamarra.com</span> apuntando al servidor y Environment <span class="mono">PROD</span> creado en GitHub (unir a <span class="mono">master</span> ya es publicar: el plan no permite pedir aprobación aparte). Revisiones: octavo QA del CODIGO 123.</li>
         <li><b>14/11/2026</b> — Nueva sección «Producción»: cómo queda producción en el servidor de QA, dónde está el procedimiento (<span class="mono">Infra\produccion</span>) y lo que falta antes del pase. «Publicar cambios» ya dice que <span class="mono">master</span> es producción. El mismo día, con tus decisiones: dominio <span class="mono">arrendandogamarra.com</span>, el mismo SQL Server que QA, producción sin tiendas ni inquilinos, y dos SuperAdmin y tres AdminGaleria.</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
