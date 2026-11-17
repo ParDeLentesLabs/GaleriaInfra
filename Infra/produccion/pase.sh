@@ -131,7 +131,9 @@ arranque)
   [ -n "$MODO" ] || { echo "uso: pase.sh arranque ensayo|aplicar" >&2; exit 2; }
   titulo "arranque_desde_cero.sql en $BASE ($MODO)"
   [ -f "$SQL_ARRANQUE" ] || { echo "no está $SQL_ARRANQUE (repo del Backend al lado de Infra)" >&2; exit 1; }
-  python "$AQUI/parametros_arranque.py" "$AQUI/produccion.conf" "$SQL_ARRANQUE" "$MODO" \
+  # Con MSYS_NO_PATHCONV=1 Git Bash no convierte /d/... para Python (de Windows): se le pasa la ruta de Windows.
+  W() { command -v cygpath >/dev/null && cygpath -w "$1" || printf '%s' "$1"; }
+  python "$(W "$AQUI/parametros_arranque.py")" "$(W "$AQUI/produccion.conf")" "$(W "$SQL_ARRANQUE")" "$MODO" \
     | "${SSH[@]}" "docker exec -i $CONTENEDOR_SQL bash -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -C -b -I -W -s\"|\" -d $BASE -i /dev/stdin'"
   ;;
 # ---------------------------------------------------------------------------------------------------------------------

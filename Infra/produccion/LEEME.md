@@ -2,8 +2,8 @@
 
 Producción vive en el **mismo servidor que QA** (149.34.48.63, 2 vCPU, 1,9 GB de RAM, Ubuntu 20.04 con Ubuntu Pro).
 Se separa de QA en todo lo que se puede separar en una sola máquina: dominio, contenedores, base, login SQL, carpeta
-de archivos y respaldos. Preparado y ensayado el 14/11/2026, con las decisiones del usuario del mismo día. Nada de esto
-se ha aplicado todavía en el servidor.
+de archivos y respaldos. Preparado y ensayado el 14/11/2026, con las decisiones del usuario del mismo día. **Aplicado y
+publicado el 16/11/2026** (ver «Publicado el 16/11/2026» al final).
 
 |                    | QA (hoy)                                   | Producción                                              |
 |--------------------|--------------------------------------------|---------------------------------------------------------|
@@ -78,7 +78,8 @@ se ha aplicado todavía en el servidor.
    - En `PENDIENTE`:
      - `SSH_PRIVATE_KEY_PROD` (los dos repos): la llave privada completa, con las líneas `-----BEGIN` y `-----END`.
        Puede ser la misma que `SSH_PRIVATE_KEY_RELEASE` o una nueva solo para producción.
-     - `GOOGLE_CLIENT_ID_PROD` (los dos repos): el ID de cliente de Google Cloud (`….apps.googleusercontent.com`).
+     - `GOOGLE_CLIENT_ID_PROD` (los dos repos): el **ID** de cliente de Google Cloud (`….apps.googleusercontent.com`),
+       nunca el secreto del cliente (`GOCSPX-…`): el front lo mete en el JavaScript público.
      - `JWT_SECRET_KEY_PROD` (GaleriaApi): nueva, distinta de la de QA, ≥ 48 caracteres: `openssl rand -base64 64`
        en tu Git Bash.
      - `DB_CONNECTION_STRING_PROD` (GaleriaApi): existe recién después de `pase.sh login --aplicar`; en **tu**
@@ -174,3 +175,24 @@ lo reemplaza por el nuevo, y es el nuevo el que corre al unirlo.
 - **S-14** (subidas con límite alto), **S-16** (dependencias del front con avisos), **D-04/D-05** (cambios sin autor ni
   historial en egresos, cuotas y datos maestros): no bloquean, pero conviene decidir cuándo.
 - Las fotos de galería y los adjuntos de QA no viajan: producción empieza con la foto genérica y sin documentos.
+
+## Publicado el 16/11/2026
+
+- **Pasos 3 a 13** aplicados con el «sí» del usuario para cada bloque. GaleriaProd salió del respaldo de QA del 15/11
+  (`GaleriaQA_20261115_1300.bak`) con el arranque desde cero. Primera publicación: Api #164 (imagen `prod-ce49416`) y
+  Front #194 (`prod-92b9ca3`, la rama `chore/unir-historia-master`). `pase.sh verificar`: todo ✔. QA no se enteró.
+- **`pase.sh arranque`** fallaba en Git Bash: con `MSYS_NO_PATHCONV=1` las rutas `/d/...` llegaban así a Python de
+  Windows. Ahora se pasan con `cygpath -w`.
+- **Ingreso con Google**: daba «Error 401: invalid_client» porque `GOOGLE_CLIENT_ID_PROD` tenía el **secreto** del
+  cliente (`GOCSPX-…`) en los dos repos, y el front lo había publicado dentro del JavaScript. Se puso el ID en los dos
+  repos y se volvieron a correr los despliegues de `master` (Actions → «Re-run all jobs»; no hace falta tocar código).
+  Ese secreto conviene rotarlo en Google Cloud: estuvo a la vista.
+- **Salud del sistema**:
+  - «SQL Server · Bases de datos» salía «No disponible»: `galeria_prod` no ve `sys.master_files` sin
+    `VIEW ANY DEFINITION`. La API ahora mide su propia base con `sys.database_files`, sin permisos nuevos (Api #165–#167).
+  - «Advertencia» por un log de 1 GB (heredado del respaldo de QA) al 2 %: el log se achicó a 264 MB
+    (`DBCC SHRINKFILE`) y la regla exige además que el log esté al 50 % o más (Api #168–#170).
+- **Falta, desde la aplicación** (paso 14): claves de los AdminGaleria, dirección y teléfono de Exportadores, datos del
+  recibo, constantes de impuestos y tipo de cambio; después, tiendas, inquilinos y contratos.
+- **Sigue recomendado**: `pase.sh login-qa --aplicar` (S-05/S-06), reinicio por el kernel (S-04), 4 GB de RAM, TTL
+  del DNS a 3600, borrar `GH_PAT` (punto 10) y, si no se usa, el registro `app` del DNS.

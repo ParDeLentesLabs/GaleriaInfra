@@ -303,7 +303,8 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
         <li>PR a <span class="mono">develop</span> → al unirlo se publica solo en <b>dev</b>.</li>
         <li>PR de <span class="mono">develop</span> a <span class="mono">release</span> («Pase a QA: …») → al unirlo se publica solo en <b>QA</b>.
           No unir el del backend mientras se está publicando develop.</li>
-        <li>PR de <span class="mono">release</span> a <span class="mono">master</span> → producción (preparado el 14/11/2026, todavía sin usar: ver <a href="#produccion">Producción</a>).</li>
+        <li>PR de <span class="mono">release</span> a <span class="mono">master</span> → al unirlo se publica solo en <b>producción</b> (desde el 16/11/2026: ver <a href="#produccion">Producción</a>).
+          Para volver a publicar lo mismo sin cambiar código (por ejemplo, tras cambiar un secreto): Actions → la última ejecución en <span class="mono">master</span> → «Re-run all jobs».</li>
       </ol>
       <p>Las cuatro publicaciones (API y front, dev y QA) construyen la imagen en GitHub Actions y la mandan ya compilada: en los servidores
         no se clona el repositorio ni se compila, así que no queda código fuente. Si la API nueva no responde, vuelve sola a la imagen anterior.
@@ -320,7 +321,7 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
 
     <section id="produccion">
       <h2>Producción</h2>
-      <p>Preparada el 14/11/2026, <b>todavía sin aplicar</b>. Vive en el <b>mismo servidor que QA</b> (149.34.48.63), separada en todo
+      <p><b>Publicada el 16/11/2026</b> en <a href="https://arrendandogamarra.com" target="_blank" rel="noopener">arrendandogamarra.com</a> (preparada el 14/11). Vive en el <b>mismo servidor que QA</b> (149.34.48.63), separada en todo
         lo que se puede: su dominio, sus contenedores (solo en 127.0.0.1, detrás de nginx), su base <span class="mono">GaleriaProd</span> con un login
         propio (no <span class="mono">sa</span>), su carpeta de archivos y sus respaldos. Se publica uniendo un PR a <span class="mono">master</span> (Environment <span class="mono">PROD</span> de GitHub,
         que solo acepta <span class="mono">master</span>; el plan no permite pedir aprobación aparte, así que unir el PR es publicar).</p>
@@ -341,6 +342,15 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
       <div class="comando"><pre>bash /d/1_CODE/1_ProyectoGaleia/Infra/produccion/pase.sh revisar</pre><button type="button" data-copiar>Copiar</button></div>
       <p>Cada paso que escribe en el servidor pide <span class="mono">--aplicar</span>; sin eso solo muestra lo que haría. La clave del login de la base se genera en el
         servidor y queda en <span class="mono">/root/.galeria-prod/cadena-conexion</span>: se copia al secreto de GitHub desde tu terminal, nunca por un chat.</p>
+      <p>Para revisar que producción está bien (contenedores, sitio, redirecciones, cabeceras, CORS, certificado, que nadie use <span class="mono">sa</span> y los últimos respaldos), sin tocar nada:</p>
+      <div class="comando"><pre>bash /d/1_CODE/1_ProyectoGaleia/Infra/produccion/pase.sh verificar</pre><button type="button" data-copiar>Copiar</button></div>
+      <p class="nota">Publicada el 16/11: base creada desde el respaldo de QA del 15/11 (sin tiendas ni inquilinos), login <span class="mono">galeria_prod</span>,
+        respaldos en el servidor y en esta PC, y primera publicación (Api #164, Front #194). Ese día se corrigió:
+        el secreto <span class="mono">GOOGLE_CLIENT_ID_PROD</span> tenía el <i>secreto</i> del cliente de Google en vez del <i>ID</i> (el ingreso con Google daba
+        «Error 401: invalid_client»); va el valor que termina en <span class="mono">.apps.googleusercontent.com</span>, en los dos repos, y el front hay que volver a publicarlo porque el ID queda dentro del JavaScript.
+        Salud del sistema ya muestra la base con el login de mínimo privilegio (Api #165–#167) y no avisa por un log grande pero casi vacío (Api #168–#170);
+        el log de GaleriaProd se achicó a 264 MB. Falta, desde la aplicación: claves de los AdminGaleria, dirección y teléfono de la galería, datos del recibo,
+        constantes de impuestos y tipo de cambio; después, tiendas, inquilinos y contratos.</p>
       <p class="nota">Hecho el 15/11: en Hostinger, el registro A de <span class="mono">arrendandogamarra.com</span> apunta a 149.34.48.63 (TTL 300;
         <span class="mono">www</span> es un CNAME al dominio y lo sigue), y en GitHub existe el Environment <span class="mono">PROD</span> en los dos repos, solo
         para <span class="mono">master</span>, con sus variables y secretos; solo falta <span class="mono">DB_CONNECTION_STRING_PROD</span>, que nace en el
@@ -466,8 +476,12 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
           bloqueada y los SuperAdmin ven el aviso en la campana roja de la cabecera. Solo un SuperAdmin la desbloquea (Usuarios →
           acciones → «Desbloquear cuenta»). Ingresar bien lo pone todo en cero. Además, cada dirección de red tiene un tope de
           30 intentos de ingreso por minuto (<span class="mono">Seguridad:IngresosPorMinuto</span>).</li>
-        <li><b>Sesión:</b> vive en el servidor (tabla <span class="mono">dbo.SesionUsuario</span>). Se cierra sola a los 30 minutos sin usar el
-          sistema, con aviso 2 minutos antes (<span class="mono">Sesion:InactividadMinutos</span>), y a las 12 horas de haber ingresado.
+        <li><b>Sesión:</b> vive en el servidor (tabla <span class="mono">dbo.SesionUsuario</span>). Desde el 16/11/2026 dura hasta 12 horas desde el
+          ingreso y todas vencen a las 8 p. m. de Lima, lo que llegue antes, para todos los roles (quien entra después de las 8 p. m. trabaja hasta
+          12 horas). Ya no se cierra por inactividad. A la hora de cierre la pantalla vuelve sola al ingreso con el motivo. Se configura en
+          <span class="mono">appsettings.json</span>: <span class="mono">Sesion:HoraDeCierre</span> = <span class="mono">"20:00"</span> (vacía, sin corte) y
+          <span class="mono">Sesion:InactividadMinutos</span> = <span class="mono">0</span> (sin cierre por inactividad; antes eran 30 minutos con aviso 2 minutos antes).
+          Las sesiones abiertas antes de un cambio conservan su vencimiento.
           «Salir» la cierra de verdad. El SuperAdmin ve las abiertas en la pestaña Sesiones y puede cerrarlas.</li>
         <li><b>Cierres automáticos:</b> desactivar o eliminar al usuario, cambiarle el rol, las galerías o la contraseña, y cambiar los
           módulos de su rol.</li>
@@ -537,6 +551,7 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>06/11/2026</b> — Publicar cambios: el release de la API a QA ya se construye en GitHub como los demás (sin clonar ni compilar en el servidor y sin GH_PAT) y se quitan los workflows de producción (Api #152/#153, Front #181).</li>
         <li><b>10/11/2026</b> — Publicar cambios: los videos de los tutoriales viven en cada servidor (<span class="mono">/apps/galeria-tutoriales/videos</span>) y se suben con <span class="mono">publicar_videos.sh</span>.</li>
         <li><b>15/11/2026</b> — Producción: DNS de <span class="mono">arrendandogamarra.com</span> apuntando al servidor y Environment <span class="mono">PROD</span> creado en GitHub (unir a <span class="mono">master</span> ya es publicar: el plan no permite pedir aprobación aparte). Revisiones: octavo QA del CODIGO 123.</li>
+        <li><b>16/11/2026</b> — Producción publicada en <span class="mono">arrendandogamarra.com</span>: «Producción» dice cómo quedó, cómo revisarla (<span class="mono">pase.sh verificar</span>) y lo que se corrigió ese día (ID de Google, Salud del sistema, log de GaleriaProd); «Publicar cambios» ya incluye <span class="mono">master</span> y cómo volver a publicar sin cambiar código. «Accesos y permisos»: las sesiones duran hasta 12 horas, todas vencen a las 8 p. m. y ya no se cierran por inactividad (Api #171–#173, Front #195–#197, en dev, QA y producción).</li>
         <li><b>14/11/2026</b> — Nueva sección «Producción»: cómo queda producción en el servidor de QA, dónde está el procedimiento (<span class="mono">Infra\produccion</span>) y lo que falta antes del pase. «Publicar cambios» ya dice que <span class="mono">master</span> es producción. El mismo día, con tus decisiones: dominio <span class="mono">arrendandogamarra.com</span>, el mismo SQL Server que QA, producción sin tiendas ni inquilinos, y dos SuperAdmin y tres AdminGaleria.</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
