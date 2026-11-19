@@ -435,6 +435,14 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
           menores: la foto de una galería se acepta con solo la cabecera de una imagen (B-64), un aviso crítico en una librería que trae la de los PDF y que la
           aplicación no usa en esa parte (L-11), y dos mejoras de la dirección y el teléfono de la galería. GaleriaDev sin rastro del QA. Informe
           <span class="mono">qa-123\informes\2026-11-15.md</span>.</dd>
+        <dt>123 · 19/11/2026 (9.º QA: ¿listos para producción?)</dt><dd>Sobre lo mismo que corre producción, con una copia del respaldo de QA
+          del 18/11 y, por primera vez, una <b>copia exacta de producción</b> restaurada desde sus respaldos (completo + registro cada 30 min: 12 s, sin
+          errores e idéntica a la base en vivo). Regresión completa, 70 pantallas, los cuatro roles y 788 pruebas en verde; el <b>ensayo del primer día</b>
+          de la oficina (tienda, inquilino, contratos, deudas, tipo de cambio, cobros, anulación y caja) dio 52 de 52 con la Caja y el tablero cuadrando.
+          Salió un hallazgo importante: los contratos que se registran por la pantalla quedan marcados como «tienda libre» y no entran en impuestos,
+          energía, mantenimiento ni ocupación (B-65): hay que arreglarlo antes de cargar contratos reales. También: una carrera de anulaciones que da
+          error 500 sin dañar datos (B-66), y para producción, que QA deje de usar <span class="mono">sa</span> (<span class="mono">pase.sh login-qa</span>), los datos del recibo
+          y la configuración de la galería. GaleriaDev sin ninguna diferencia. Informe <span class="mono">qa-123\informes\2026-11-19.md</span>.</dd>
       </dl>
     </section>
 
@@ -552,6 +560,7 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>10/11/2026</b> — Publicar cambios: los videos de los tutoriales viven en cada servidor (<span class="mono">/apps/galeria-tutoriales/videos</span>) y se suben con <span class="mono">publicar_videos.sh</span>.</li>
         <li><b>15/11/2026</b> — Producción: DNS de <span class="mono">arrendandogamarra.com</span> apuntando al servidor y Environment <span class="mono">PROD</span> creado en GitHub (unir a <span class="mono">master</span> ya es publicar: el plan no permite pedir aprobación aparte). Revisiones: octavo QA del CODIGO 123.</li>
         <li><b>16/11/2026</b> — Producción publicada en <span class="mono">arrendandogamarra.com</span>: «Producción» dice cómo quedó, cómo revisarla (<span class="mono">pase.sh verificar</span>) y lo que se corrigió ese día (ID de Google, Salud del sistema, log de GaleriaProd); «Publicar cambios» ya incluye <span class="mono">master</span> y cómo volver a publicar sin cambiar código. «Accesos y permisos»: las sesiones duran hasta 12 horas, todas vencen a las 8 p. m. y ya no se cierran por inactividad (Api #171–#173, Front #195–#197, en dev, QA y producción).</li>
+        <li><b>19/11/2026</b> — Revisiones: 9.º QA del CODIGO 123 (¿listos para producción?), con el simulacro de recuperación de producción y el ensayo del primer día.</li>
         <li><b>14/11/2026</b> — Nueva sección «Producción»: cómo queda producción en el servidor de QA, dónde está el procedimiento (<span class="mono">Infra\produccion</span>) y lo que falta antes del pase. «Publicar cambios» ya dice que <span class="mono">master</span> es producción. El mismo día, con tus decisiones: dominio <span class="mono">arrendandogamarra.com</span>, el mismo SQL Server que QA, producción sin tiendas ni inquilinos, y dos SuperAdmin y tres AdminGaleria.</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
