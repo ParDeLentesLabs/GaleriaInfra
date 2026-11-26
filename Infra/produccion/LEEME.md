@@ -176,6 +176,31 @@ lo reemplaza por el nuevo, y es el nuevo el que corre al unirlo.
   historial en egresos, cuotas y datos maestros): no bloquean, pero conviene decidir cuándo.
 - Las fotos de galería y los adjuntos de QA no viajan: producción empieza con la foto genérica y sin documentos.
 
+## En construcción (desde el 26/11/2026)
+
+Pedido del usuario: producción publicada, pero que **nadie pueda ingresar** todavía, con un cartel. Va en nginx, sin
+tocar contenedores ni base, y se quita en segundos:
+
+```bash
+bash pase.sh construccion estado                 # solo lectura
+bash pase.sh construccion activar --aplicar      # pone el cartel
+bash pase.sh construccion quitar --aplicar       # abre la aplicación
+```
+
+- **Cartel:** `servidor/construccion/index.html` (todo en un archivo, claro y oscuro, celular) → `/var/www/galeria-construccion/`.
+  Cualquier ruta del dominio lo muestra con **503** (no se indexa; `robots.txt` sigue igual).
+- **API:** `/api/` responde 503 en JSON (`EN_CONSTRUCCION`) a todo, también al ingreso con clave y con Google: no se
+  puede entrar ni llamándola directo.
+- **Cómo:** `servidor/galeria-construccion.conf` → `/etc/nginx/snippets/galeria-construccion.conf`, incluido con comodín
+  después de los bloqueos (`include snippets/galeria-construccion*.conf;`, ya en la plantilla y en el sitio). Sin ese archivo
+  el sitio funciona normal. `/.well-known/` pasa como antes, para que certbot renueve.
+- **Sigue igual:** los contenedores corren, los despliegues de `master` funcionan (comprueban por 127.0.0.1), los
+  respaldos y QA. `pase.sh verificar` lo reconoce: espera el cartel por fuera y la API y el front vivos por dentro.
+- **Probado** el 26/11 en dev (sitio temporal en 127.0.0.1:8099, ya borrado) y en producción: páginas, `/login`, assets y
+  favicon con el cartel; `POST /api/auth/login`, `/api/auth/google` y cualquier `/api/` en 503; www y http siguen
+  redirigiendo; cabeceras de seguridad presentes; `qa.arrendandogamarra.com` sin cambios. Respaldo del sitio antes del
+  cambio en `/root/nginx-arrendandogamarra.com.antes-construccion-*`.
+
 ## Publicado el 16/11/2026
 
 - **Pasos 3 a 13** aplicados con el «sí» del usuario para cada bloque. GaleriaProd salió del respaldo de QA del 15/11

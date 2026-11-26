@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>En construcción · Gestión Galería</title>
+<!--
+  Cartel de producción «en construcción» (Infra/produccion/servidor/construccion/index.html).
+  Lo sirve nginx con estado 503 mientras está activo «pase.sh construccion activar»; la aplicación y la API no responden.
+  Todo va dentro de este archivo: cualquier otra ruta del dominio también devuelve este cartel.
+-->
+<style>
+  :root {
+    --fondo: #f3f5f9;
+    --tarjeta: #ffffff;
+    --texto: #1a2433;
+    --suave: #5b6778;
+    --denim: #24406b;
+    --denim-claro: #e6ecf6;
+    --hilo: #c98a12;
+    --borde: #d9e0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #0e1726;
+      --tarjeta: #15223a;
+      --texto: #e4eaf3;
+      --suave: #9aa7ba;
+      --denim: #9db8e4;
+      --denim-claro: #1d2d4a;
+      --hilo: #e5ad45;
+      --borde: #263754;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+  }
+  main {
+    width: 100%;
+    max-width: 560px;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 18px 40px -24px rgba(20, 35, 60, .35);
+  }
+  /* La costura: un pespunte de hilo dorado, como el de un jean. */
+  .costura {
+    border: 2px dashed var(--hilo);
+    border-radius: 9px;
+    padding: 36px 32px 30px;
+  }
+  .etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--denim);
+    color: var(--tarjeta);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 6px;
+  }
+  .etiqueta svg { width: 16px; height: 16px; flex: none; }
+  h1 {
+    font-size: clamp(1.55rem, 4.6vw, 2.1rem);
+    line-height: 1.2;
+    margin: 22px 0 14px;
+    text-wrap: balance;
+    letter-spacing: -.01em;
+  }
+  p { margin: 0 0 12px; color: var(--suave); font-size: 1.03rem; max-width: 46ch; }
+  p strong { color: var(--texto); font-weight: 600; }
+  .hilo { display: block; width: 100%; height: 18px; margin: 22px 0 18px; color: var(--hilo); }
+  .hilo .puntada { stroke-dasharray: 10 7; animation: coser 2.4s linear infinite; }
+  @keyframes coser { to { stroke-dashoffset: -34; } }
+  @media (prefers-reduced-motion: reduce) { .hilo .puntada { animation: none; } }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    font-size: .82rem;
+    color: var(--suave);
+    border-top: 1px solid var(--borde);
+    padding-top: 14px;
+    margin-top: 8px;
+  }
+  footer span:first-child { font-weight: 600; color: var(--denim); }
+  @media (max-width: 420px) {
+    .costura { padding: 28px 20px 24px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="costura">
+    <span class="etiqueta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>
+      </svg>
+      En construcción
+    </span>
+
+    <h1>El sistema de la galería abre muy pronto</h1>
+    <p>Estamos terminando de prepararlo. <strong>Por ahora no se puede ingresar.</strong></p>
+    <p>Cuando esté listo, la administración de la galería le avisará cómo entrar.</p>
+
+    <svg class="hilo" viewBox="0 0 520 18" preserveAspectRatio="none" aria-hidden="true">
+      <line class="puntada" x1="0" y1="9" x2="520" y2="9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+
+    <footer>
+      <span>Gestión Galería</span>
+      <span>arrendandogamarra.com</span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>
