@@ -5,6 +5,8 @@ server {
     listen 80;
     server_name __DOMINIO__;
     include snippets/galeria-bloqueos*.conf;
+    # Modo «en construcción» (pase.sh construccion): solo actúa si existe snippets/galeria-construccion.conf.
+    include snippets/galeria-construccion*.conf;
 
     # Requerido para el ingreso con Google (ventana emergente, window.postMessage)
     add_header Cross-Origin-Opener-Policy same-origin-allow-popups always;

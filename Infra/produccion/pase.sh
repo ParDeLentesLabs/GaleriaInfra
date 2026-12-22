@@ -14,6 +14,7 @@
 #    bash pase.sh firewall      [--aplicar]      3000 y 5090 en la lista de puertos cerrados (además de 127.0.0.1)
 #    bash pase.sh respaldos     [--aplicar]      respaldo de producción en el servidor (temporizadores) y uno de prueba
 #    bash pase.sh verificar                      solo lectura, después del primer despliegue
+#    bash pase.sh construccion  [estado|activar|quitar] [--aplicar]   cartel «en construcción»: nadie entra (nginx)
 #
 #  Sin --aplicar, cada paso solo muestra lo que haría (y comprueba lo que puede sin escribir nada).
 #  Nunca imprime claves: la del login SQL se genera en el servidor y queda en /root/.galeria-prod/ (600).
@@ -33,7 +34,7 @@ for a in "$@"; do
     --aplicar) APLICAR=1 ;;
     --reemplazar) REEMPLAZAR=1 ;;
     --rotar) ROTAR=1 ;;
-    ensayo|aplicar) MODO="$a" ;;
+    ensayo|aplicar|estado|activar|quitar) MODO="$a" ;;
     *) echo "opción desconocida: $a" >&2; exit 2 ;;
   esac
 done
@@ -223,6 +224,59 @@ systemctl list-timers 'galeria-respaldo-prod-*' --no-pager | head -4
 EOF
   ;;
 # ---------------------------------------------------------------------------------------------------------------------
+construccion)
+  # Cartel «en construcción» (pedido del 26/11/2026: producción publicada, pero que nadie pueda ingresar todavía).
+  # Va en nginx: no toca los contenedores ni la base, y se quita en segundos. Detalle en servidor/galeria-construccion.conf.
+  SNIP=/etc/nginx/snippets/galeria-construccion.conf
+  SITIO=/etc/nginx/sites-available/$DOMINIO
+  case "${MODO:-estado}" in
+  estado)
+    titulo "Modo «en construcción» de $DOMINIO (solo lectura)"
+    remoto <<EOF
+[ -f $SNIP ] && echo "  · ACTIVO: el dominio muestra el cartel y nadie puede ingresar" || echo "  · apagado: el sitio funciona normal"
+grep -q 'galeria-construccion' $SITIO && echo "  · el sitio incluye el fragmento" || echo "  · el sitio todavía no incluye el fragmento (lo agrega «activar»)"
+echo "  · https://$DOMINIO/ → \$(curl -s -o /dev/null -w '%{http_code}' https://$DOMINIO/) · /api/auth/verify → \$(curl -s -o /dev/null -w '%{http_code}' https://$DOMINIO/api/auth/verify)"
+EOF
+    ;;
+  activar)
+    titulo "Activar «en construcción» en $DOMINIO: el cartel en todas las páginas y la API en 503"
+    echo "  Cartel:    servidor/construccion/index.html → /var/www/galeria-construccion/index.html"
+    echo "  Fragmento: servidor/galeria-construccion.conf → $SNIP"
+    echo "  Sitio:     «include snippets/galeria-construccion*.conf;» después de los bloqueos, si falta (respaldo en /root)."
+    echo "  Los contenedores siguen corriendo; los despliegues de master siguen funcionando (comprueban por 127.0.0.1)."
+    [ $APLICAR = 1 ] || { echo "  (ensayo: agregar --aplicar)"; exit 0; }
+    "${SSH[@]}" "mkdir -p /var/www/galeria-construccion"
+    scp -q -o BatchMode=yes "$AQUI/servidor/construccion/index.html" "root@$SERVIDOR:/var/www/galeria-construccion/index.html"
+    scp -q -o BatchMode=yes "$AQUI/servidor/galeria-construccion.conf" "root@$SERVIDOR:$SNIP.nuevo"
+    remoto <<EOF
+set -e
+chmod 644 /var/www/galeria-construccion/index.html
+if ! grep -q 'galeria-construccion' $SITIO; then
+  cp $SITIO /root/nginx-$DOMINIO.antes-construccion-\$(date +%Y%m%d%H%M)
+  # Solo en el primer bloque server (el del dominio, con su 443): el de www. solo redirige al dominio.
+  sed -i '0,/include snippets\/galeria-bloqueos\*\.conf;/s//include snippets\/galeria-bloqueos*.conf;\n    # Modo «en construcción» (pase.sh construccion): solo actúa si existe snippets\/galeria-construccion.conf.\n    include snippets\/galeria-construccion*.conf;/' $SITIO
+  echo "  ✔ el sitio incluye el fragmento"
+fi
+mv $SNIP.nuevo $SNIP
+if nginx -t 2>/dev/null; then systemctl reload nginx; echo "  ✔ activo: nginx recargado"
+else nginx -t 2>&1 | tail -3; rm -f $SNIP; echo "  ✘ nginx -t falló: se quitó el fragmento y el sitio sigue como estaba"; exit 1; fi
+EOF
+    ;;
+  quitar)
+    titulo "Quitar «en construcción» de $DOMINIO: la aplicación vuelve a atender"
+    [ $APLICAR = 1 ] || { echo "  (ensayo: agregar --aplicar)"; exit 0; }
+    remoto <<EOF
+set -e
+[ -f $SNIP ] || { echo "  · ya estaba apagado"; exit 0; }
+mv $SNIP /root/galeria-construccion.conf.quitado-\$(date +%Y%m%d%H%M)
+if nginx -t 2>/dev/null; then systemctl reload nginx; echo "  ✔ quitado: nginx recargado, la aplicación vuelve a responder"
+else nginx -t 2>&1 | tail -3; echo "  ✘ nginx -t falló"; exit 1; fi
+EOF
+    ;;
+  *) echo "uso: pase.sh construccion [estado|activar|quitar] [--aplicar]" >&2; exit 2 ;;
+  esac
+  ;;
+# ---------------------------------------------------------------------------------------------------------------------
 verificar)
   titulo "Verificación de producción ($DOMINIO), solo lectura"
   remoto <<EOF
@@ -233,15 +287,29 @@ for c in galeriaapi-prod galeriafrontend-prod; do
 done
 docker inspect galeriaapi-prod -f '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null | grep -E '^(ASPNETCORE_ENVIRONMENT|Cors__AllowedOrigins__[0-9]+|Seguridad__SuperAdminsPermitidos)=' | sed 's/^/  · /'
 docker logs galeriaapi-prod 2>&1 | grep -q 'Esquema al d' && ok "la API dejó el esquema al día" || no "la API no anotó «Esquema al día»"
-c=\$(curl -s -o /dev/null -w '%{http_code}' https://$DOMINIO/); [ "\$c" = 200 ] && ok "https://$DOMINIO → 200" || no "https://$DOMINIO → \$c"
-c=\$(curl -s -o /dev/null -w '%{http_code}' https://$DOMINIO/api/auth/verify); [ "\$c" = 401 ] && ok "https://$DOMINIO/api/auth/verify → 401 (pide sesión)" || no "/api/auth/verify → \$c"
+if [ -f /etc/nginx/snippets/galeria-construccion.conf ]; then
+  # Modo «en construcción» (pase.sh construccion): el dominio muestra el cartel y la API no atiende por fuera;
+  # por dentro (127.0.0.1) la aplicación tiene que seguir viva, lista para abrir.
+  echo "  ⚠ MODO EN CONSTRUCCIÓN activo: nadie puede ingresar (para abrir: pase.sh construccion quitar --aplicar)"
+  c=\$(curl -s -o /tmp/cartel.html -w '%{http_code}' https://$DOMINIO/); [ "\$c" = 503 ] && grep -q 'En construcción' /tmp/cartel.html && ok "https://$DOMINIO → 503 con el cartel" || no "https://$DOMINIO → \$c (se esperaba el cartel con 503)"
+  c=\$(curl -s -o /tmp/cartel.html -w '%{http_code}' https://$DOMINIO/login); [ "\$c" = 503 ] && grep -q 'En construcción' /tmp/cartel.html && ok "cualquier ruta (/login) → el cartel" || no "/login → \$c"
+  rm -f /tmp/cartel.html
+  c=\$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' https://$DOMINIO/api/auth/login); [ "\$c" = 503 ] && ok "https://$DOMINIO/api/auth/login → 503 (no se puede ingresar)" || no "/api/auth/login → \$c"
+  c=\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PUERTO_API/api/auth/verify); [ "\$c" = 401 ] && ok "por dentro, la API responde (401 sin sesión)" || no "por dentro, la API → \$c"
+  c=\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PUERTO_FRONT/); [ "\$c" = 200 ] && ok "por dentro, el front responde (200)" || no "por dentro, el front → \$c"
+  CORS_URL=http://127.0.0.1:$PUERTO_API/api/auth/login
+else
+  c=\$(curl -s -o /dev/null -w '%{http_code}' https://$DOMINIO/); [ "\$c" = 200 ] && ok "https://$DOMINIO → 200" || no "https://$DOMINIO → \$c"
+  c=\$(curl -s -o /dev/null -w '%{http_code}' https://$DOMINIO/api/auth/verify); [ "\$c" = 401 ] && ok "https://$DOMINIO/api/auth/verify → 401 (pide sesión)" || no "/api/auth/verify → \$c"
+  CORS_URL=https://$DOMINIO/api/auth/login
+fi
 c=\$(curl -s -o /dev/null -w '%{http_code}' http://$DOMINIO/); [ "\$c" = 301 ] && ok "http → https (301)" || no "http://$DOMINIO → \$c"
 for d in ${DOMINIOS_REDIRIGEN:-}; do
   r=\$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://\$d/); case "\$r" in "301 https://$DOMINIO/"*) ok "https://\$d → https://$DOMINIO (301)";; *) no "https://\$d → \$r";; esac
 done
 h=\$(curl -sI https://$DOMINIO/); for x in Strict-Transport-Security X-Frame-Options X-Content-Type-Options Referrer-Policy; do echo "\$h" | grep -qi "^\$x:" && ok "cabecera \$x" || no "falta la cabecera \$x"; done
-o=\$(curl -s -o /dev/null -D - -X OPTIONS -H "Origin: https://$DOMINIO" -H 'Access-Control-Request-Method: POST' https://$DOMINIO/api/auth/login | grep -i '^access-control-allow-origin' | tr -d '\r'); [ -n "\$o" ] && ok "CORS acepta https://$DOMINIO" || no "CORS no acepta https://$DOMINIO"
-o=\$(curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: http://localhost:5173' -H 'Access-Control-Request-Method: POST' https://$DOMINIO/api/auth/login | grep -ci '^access-control-allow-origin'); [ "\$o" = 0 ] && ok "CORS rechaza localhost" || no "CORS acepta localhost"
+o=\$(curl -s -o /dev/null -D - -X OPTIONS -H "Origin: https://$DOMINIO" -H 'Access-Control-Request-Method: POST' \$CORS_URL | grep -i '^access-control-allow-origin' | tr -d '\r'); [ -n "\$o" ] && ok "CORS acepta https://$DOMINIO" || no "CORS no acepta https://$DOMINIO"
+o=\$(curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: http://localhost:5173' -H 'Access-Control-Request-Method: POST' \$CORS_URL | grep -ci '^access-control-allow-origin'); [ "\$o" = 0 ] && ok "CORS rechaza localhost" || no "CORS acepta localhost"
 grep -lE 'qa\.arrendandogamarra|localhost:5094' <(docker exec galeriafrontend-prod sh -c 'cat /usr/share/nginx/html/assets/*.js') >/dev/null 2>&1 && no "el front apunta a QA o a localhost" || ok "el front no apunta a QA ni a localhost"
 exp=\$(echo | openssl s_client -servername $DOMINIO -connect $DOMINIO:443 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2); [ -n "\$exp" ] && ok "certificado vence: \$exp" || no "sin certificado"
 echo "SET NOCOUNT ON; SELECT recovery_model_desc FROM sys.databases WHERE name='$BASE'; SELECT IS_SRVROLEMEMBER('sysadmin','$LOGIN_SQL');" | $SQLCMD1 | tr -s ' \n' ' ' | sed 's/^/  · recuperación y sysadmin del login: /'; echo

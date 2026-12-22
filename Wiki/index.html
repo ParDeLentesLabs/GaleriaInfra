@@ -192,6 +192,15 @@
           <tr><td>Respaldo</td><td>manual (el último, del 26/09)</td><td>diario en esta PC (ver arriba)</td></tr>
         </tbody>
       </table></div>
+      <h3>DNS de pardelentes.com (Cloudflare)</h3>
+      <p>Desde el 17/12/2026 el DNS de <span class="mono">pardelentes.com</span> ya no está en Hostinger: está en <b>Cloudflare</b> (plan Free,
+        nameservers <span class="mono">brenda.ns.cloudflare.com</span> y <span class="mono">marty.ns.cloudflare.com</span>). Hostinger solo sigue siendo
+        el registrador. Los registros se editan en Cloudflare → pardelentes.com → DNS. Los que apuntan a los servidores
+        (<span class="mono">galeriadev</span>, <span class="mono">gastos</span>, <span class="mono">hl</span>, <span class="mono">www.hl</span>,
+        <span class="mono">app</span>) están en «solo DNS» (nube gris): no pasan por Cloudflare. <span class="mono">fredy</span> apunta a Pages.</p>
+      <p>La web de la empresa es <span class="mono">pardelentes.com</span> (Cloudflare Pages, proyecto <span class="mono">pardelentes-labs</span>);
+        <span class="mono">dev.pardelentes.com</span> sirve lo mismo y <span class="mono">www</span> redirige a la raíz. Si algún día se cambia otra vez de
+        proveedor de DNS, hay que copiar todos esos registros a mano: el escaneo automático de Cloudflare solo trajo 4 de los 9.</p>
       <h3>Entrar por SSH</h3>
       <div class="comando"><pre>ssh root@38.250.161.89      # dev
 ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</button></div>
@@ -344,6 +353,13 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
         servidor y queda en <span class="mono">/root/.galeria-prod/cadena-conexion</span>: se copia al secreto de GitHub desde tu terminal, nunca por un chat.</p>
       <p>Para revisar que producción está bien (contenedores, sitio, redirecciones, cabeceras, CORS, certificado, que nadie use <span class="mono">sa</span> y los últimos respaldos), sin tocar nada:</p>
       <div class="comando"><pre>bash /d/1_CODE/1_ProyectoGaleia/Infra/produccion/pase.sh verificar</pre><button type="button" data-copiar>Copiar</button></div>
+      <p><b>En construcción (desde el 26/11/2026):</b> el dominio muestra un cartel «El sistema de la galería abre muy pronto» y <b>nadie puede ingresar</b>:
+        cualquier página da el cartel y la API responde «en construcción» a todo, también al ingreso con Google. Está en nginx, así que los contenedores, los
+        despliegues de <span class="mono">master</span>, los respaldos y QA siguen igual. Para ver si está puesto y para abrir la aplicación cuando toque:</p>
+      <div class="comando"><pre>bash /d/1_CODE/1_ProyectoGaleia/Infra/produccion/pase.sh construccion estado</pre><button type="button" data-copiar>Copiar</button></div>
+      <div class="comando"><pre>bash /d/1_CODE/1_ProyectoGaleia/Infra/produccion/pase.sh construccion quitar --aplicar</pre><button type="button" data-copiar>Copiar</button></div>
+      <p class="nota">Para volver a poner el cartel: <span class="mono">pase.sh construccion activar --aplicar</span>. El cartel está en
+        <span class="mono">Infra\produccion\servidor\construccion\index.html</span>; detalle en el <span class="mono">LEEME.md</span> de producción.</p>
       <p class="nota">Publicada el 16/11: base creada desde el respaldo de QA del 15/11 (sin tiendas ni inquilinos), login <span class="mono">galeria_prod</span>,
         respaldos en el servidor y en esta PC, y primera publicación (Api #164, Front #194). Ese día se corrigió:
         el secreto <span class="mono">GOOGLE_CLIENT_ID_PROD</span> tenía el <i>secreto</i> del cliente de Google en vez del <i>ID</i> (el ingreso con Google daba
@@ -435,6 +451,14 @@ ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</
           menores: la foto de una galería se acepta con solo la cabecera de una imagen (B-64), un aviso crítico en una librería que trae la de los PDF y que la
           aplicación no usa en esa parte (L-11), y dos mejoras de la dirección y el teléfono de la galería. GaleriaDev sin rastro del QA. Informe
           <span class="mono">qa-123\informes\2026-11-15.md</span>.</dd>
+        <dt>123 · 19/11/2026 (9.º QA: ¿listos para producción?)</dt><dd>Sobre lo mismo que corre producción, con una copia del respaldo de QA
+          del 18/11 y, por primera vez, una <b>copia exacta de producción</b> restaurada desde sus respaldos (completo + registro cada 30 min: 12 s, sin
+          errores e idéntica a la base en vivo). Regresión completa, 70 pantallas, los cuatro roles y 788 pruebas en verde; el <b>ensayo del primer día</b>
+          de la oficina (tienda, inquilino, contratos, deudas, tipo de cambio, cobros, anulación y caja) dio 52 de 52 con la Caja y el tablero cuadrando.
+          Salió un hallazgo importante: los contratos que se registran por la pantalla quedan marcados como «tienda libre» y no entran en impuestos,
+          energía, mantenimiento ni ocupación (B-65): hay que arreglarlo antes de cargar contratos reales. También: una carrera de anulaciones que da
+          error 500 sin dañar datos (B-66), y para producción, que QA deje de usar <span class="mono">sa</span> (<span class="mono">pase.sh login-qa</span>), los datos del recibo
+          y la configuración de la galería. GaleriaDev sin ninguna diferencia. Informe <span class="mono">qa-123\informes\2026-11-19.md</span>.</dd>
       </dl>
     </section>
 
@@ -552,7 +576,10 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>10/11/2026</b> — Publicar cambios: los videos de los tutoriales viven en cada servidor (<span class="mono">/apps/galeria-tutoriales/videos</span>) y se suben con <span class="mono">publicar_videos.sh</span>.</li>
         <li><b>15/11/2026</b> — Producción: DNS de <span class="mono">arrendandogamarra.com</span> apuntando al servidor y Environment <span class="mono">PROD</span> creado en GitHub (unir a <span class="mono">master</span> ya es publicar: el plan no permite pedir aprobación aparte). Revisiones: octavo QA del CODIGO 123.</li>
         <li><b>16/11/2026</b> — Producción publicada en <span class="mono">arrendandogamarra.com</span>: «Producción» dice cómo quedó, cómo revisarla (<span class="mono">pase.sh verificar</span>) y lo que se corrigió ese día (ID de Google, Salud del sistema, log de GaleriaProd); «Publicar cambios» ya incluye <span class="mono">master</span> y cómo volver a publicar sin cambiar código. «Accesos y permisos»: las sesiones duran hasta 12 horas, todas vencen a las 8 p. m. y ya no se cierran por inactividad (Api #171–#173, Front #195–#197, en dev, QA y producción).</li>
+        <li><b>19/11/2026</b> — Revisiones: 9.º QA del CODIGO 123 (¿listos para producción?), con el simulacro de recuperación de producción y el ensayo del primer día.</li>
+        <li><b>26/11/2026</b> — Producción: «en construcción» (el cartel en el dominio y nadie puede ingresar) y cómo ver, quitar o volver a poner el cartel con <span class="mono">pase.sh construccion</span>.</li>
         <li><b>14/11/2026</b> — Nueva sección «Producción»: cómo queda producción en el servidor de QA, dónde está el procedimiento (<span class="mono">Infra\produccion</span>) y lo que falta antes del pase. «Publicar cambios» ya dice que <span class="mono">master</span> es producción. El mismo día, con tus decisiones: dominio <span class="mono">arrendandogamarra.com</span>, el mismo SQL Server que QA, producción sin tiendas ni inquilinos, y dos SuperAdmin y tres AdminGaleria.</li>
+        <li><b>17/12/2026</b> — Servidores: el DNS de <span class="mono">pardelentes.com</span> pasa de Hostinger a Cloudflare (los 9 registros copiados, los de los servidores en «solo DNS»); la web de la empresa responde también en <span class="mono">pardelentes.com</span> y <span class="mono">www</span> redirige a la raíz.</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>
