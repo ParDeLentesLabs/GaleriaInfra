@@ -192,6 +192,15 @@
           <tr><td>Respaldo</td><td>manual (el último, del 26/09)</td><td>diario en esta PC (ver arriba)</td></tr>
         </tbody>
       </table></div>
+      <h3>DNS de pardelentes.com (Cloudflare)</h3>
+      <p>Desde el 17/12/2026 el DNS de <span class="mono">pardelentes.com</span> ya no está en Hostinger: está en <b>Cloudflare</b> (plan Free,
+        nameservers <span class="mono">brenda.ns.cloudflare.com</span> y <span class="mono">marty.ns.cloudflare.com</span>). Hostinger solo sigue siendo
+        el registrador. Los registros se editan en Cloudflare → pardelentes.com → DNS. Los que apuntan a los servidores
+        (<span class="mono">galeriadev</span>, <span class="mono">gastos</span>, <span class="mono">hl</span>, <span class="mono">www.hl</span>,
+        <span class="mono">app</span>) están en «solo DNS» (nube gris): no pasan por Cloudflare. <span class="mono">fredy</span> apunta a Pages.</p>
+      <p>La web de la empresa es <span class="mono">pardelentes.com</span> (Cloudflare Pages, proyecto <span class="mono">pardelentes-labs</span>);
+        <span class="mono">dev.pardelentes.com</span> sirve lo mismo y <span class="mono">www</span> redirige a la raíz. Si algún día se cambia otra vez de
+        proveedor de DNS, hay que copiar todos esos registros a mano: el escaneo automático de Cloudflare solo trajo 4 de los 9.</p>
       <h3>Entrar por SSH</h3>
       <div class="comando"><pre>ssh root@38.250.161.89      # dev
 ssh root@149.34.48.63       # QA</pre><button type="button" data-copiar>Copiar</button></div>
@@ -570,6 +579,7 @@ WHERE CerradaEnUtc IS NULL;</pre><button type="button" data-copiar>Copiar</butto
         <li><b>19/11/2026</b> — Revisiones: 9.º QA del CODIGO 123 (¿listos para producción?), con el simulacro de recuperación de producción y el ensayo del primer día.</li>
         <li><b>26/11/2026</b> — Producción: «en construcción» (el cartel en el dominio y nadie puede ingresar) y cómo ver, quitar o volver a poner el cartel con <span class="mono">pase.sh construccion</span>.</li>
         <li><b>14/11/2026</b> — Nueva sección «Producción»: cómo queda producción en el servidor de QA, dónde está el procedimiento (<span class="mono">Infra\produccion</span>) y lo que falta antes del pase. «Publicar cambios» ya dice que <span class="mono">master</span> es producción. El mismo día, con tus decisiones: dominio <span class="mono">arrendandogamarra.com</span>, el mismo SQL Server que QA, producción sin tiendas ni inquilinos, y dos SuperAdmin y tres AdminGaleria.</li>
+        <li><b>17/12/2026</b> — Servidores: el DNS de <span class="mono">pardelentes.com</span> pasa de Hostinger a Cloudflare (los 9 registros copiados, los de los servidores en «solo DNS»); la web de la empresa responde también en <span class="mono">pardelentes.com</span> y <span class="mono">www</span> redirige a la raíz.</li>
       </ul>
       <footer>Esta página no necesita internet salvo para los enlaces externos. La actualiza Claude cuando cambia algo de lo que describe.</footer>
     </section>
